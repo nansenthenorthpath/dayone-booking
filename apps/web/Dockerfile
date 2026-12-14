@@ -3,9 +3,11 @@ RUN npm install -g pnpm@12.29.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
+COPY packages/config/package.json packages/config/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile
+COPY packages/config packages/config
 COPY packages/shared packages/shared
 COPY apps/web apps/web
 RUN pnpm build:shared && pnpm --filter @task-manager/web build

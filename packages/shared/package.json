@@ -20,6 +20,7 @@
     "luxon": "^3.5.0"
   },
   "devDependencies": {
+    "@task-manager/config": "workspace:*",
     "@types/luxon": "^3.7.6",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
