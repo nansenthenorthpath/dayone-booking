@@ -32,7 +32,7 @@ Test logins (created by the seed):
 | ADMIN | `admin@example.com`                         | `Admin123!`    |
 | USER  | `user01@example.com` … `user20@example.com` | `Password123!` |
 
-The seed creates 1 admin, 20 users, 15 resources (rooms, desks, equipment; two office time zones) and ~12 000 bookings. Seeded users own up to 2 upcoming bookings each, so the 3-booking limit can be tried out.
+The seed creates 1 admin, 20 users, 15 named resources (meeting rooms, desks, equipment; two office time zones) and ~12 000 bookings. Seeded users own up to 2 upcoming bookings each, so the 3-booking limit can be tried out.
 
 > `COOKIE_SECURE=true` (default) works on `http://localhost` in Chrome/Firefox. Safari ignores Secure cookies over http: set `COOKIE_SECURE=false` there.
 

@@ -8,12 +8,40 @@ export const SEED_USER_PASSWORD = 'Password123!';
 const USER_TIMEZONES = ['Europe/Kyiv', 'Europe/Berlin', 'America/New_York', 'Asia/Tokyo'];
 const PAST_DAYS = 200;
 
-const EQUIPMENT_NAMES = ['Projector', '3D Printer', 'Camera Kit'];
-
 const RESOURCES: { name: string; type: ResourceType; capacity: number }[] = [
-  ...Array.from({ length: 6 }, (_, i) => ({ name: `Room ${String.fromCharCode(65 + i)}`, type: 'ROOM' as const, capacity: 4 + i * 2 })),
-  ...Array.from({ length: 6 }, (_, i) => ({ name: `Desk ${i + 1}`, type: 'DESK' as const, capacity: 1 })),
-  ...EQUIPMENT_NAMES.map((name) => ({ name, type: 'EQUIPMENT' as const, capacity: 1 })),
+  { name: 'Atlas meeting room', type: 'ROOM', capacity: 4 },
+  { name: 'Borealis meeting room', type: 'ROOM', capacity: 6 },
+  { name: 'Cedar focus room', type: 'ROOM', capacity: 2 },
+  { name: 'Dnipro boardroom', type: 'ROOM', capacity: 14 },
+  { name: 'Elm workshop room', type: 'ROOM', capacity: 10 },
+  { name: 'Fjord phone booth', type: 'ROOM', capacity: 1 },
+  { name: 'Window desk 3.01', type: 'DESK', capacity: 1 },
+  { name: 'Window desk 3.02', type: 'DESK', capacity: 1 },
+  { name: 'Quiet zone desk 3.14', type: 'DESK', capacity: 1 },
+  { name: 'Standing desk 4.07', type: 'DESK', capacity: 1 },
+  { name: 'Dual-monitor desk 4.12', type: 'DESK', capacity: 1 },
+  { name: 'Hot desk 5.20', type: 'DESK', capacity: 1 },
+  { name: 'Epson 4K projector', type: 'EQUIPMENT', capacity: 1 },
+  { name: 'Prusa MK4 3D printer', type: 'EQUIPMENT', capacity: 1 },
+  { name: 'Sony FX3 camera kit', type: 'EQUIPMENT', capacity: 1 },
+];
+
+const TITLES = [
+  'Sprint planning',
+  'Design review',
+  '1:1 with manager',
+  'Customer call',
+  'Hiring interview',
+  'Retro',
+  'Deep work',
+  'Architecture sync',
+  'Product demo prep',
+  'Quarterly planning',
+  'Onboarding session',
+  'Incident review',
+  'Pairing session',
+  'Marketing shoot',
+  'Prototype print',
 ];
 
 const logger = new Logger('Seed');
@@ -53,7 +81,7 @@ async function seed(prisma: Prisma.TransactionClient): Promise<void> {
            ((current_date - g.d::int) + s.s) AT TIME ZONE r.timezone,
            ((current_date - g.d::int) + s.e) AT TIME ZONE r.timezone,
            (CASE WHEN (r.rn * 7 + g.d * 3 + s.n) % 10 = 0 THEN 'CANCELLED' ELSE 'ACTIVE' END)::"BookingStatus",
-           'Seeded booking #' || r.rn || '-' || g.d || '-' || s.n
+           (${TITLES}::text[])[1 + ((r.rn * 3 + g.d + s.n) % ${TITLES.length}::int)]
     FROM res r CROSS JOIN generate_series(1, ${PAST_DAYS}::int) AS g(d) CROSS JOIN slots s CROSS JOIN u`;
 
   await prisma.$executeRaw`
@@ -64,7 +92,7 @@ async function seed(prisma: Prisma.TransactionClient): Promise<void> {
            u.ids[1 + ((r.rn - 1) / 2)],
            ((current_date + (1 + r.rn % 5)::int) + time '18:00') AT TIME ZONE r.timezone,
            ((current_date + (1 + r.rn % 5)::int) + time '19:00') AT TIME ZONE r.timezone,
-           'ACTIVE', 'Upcoming seeded booking ' || r.rn
+           'ACTIVE', (${TITLES}::text[])[1 + (r.rn % ${TITLES.length}::int)]
     FROM res r CROSS JOIN u WHERE r.rn <= 15`;
 
   const bookings = await prisma.booking.count();
