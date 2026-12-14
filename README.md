@@ -204,7 +204,7 @@ Reproduce: `docker compose exec db psql -U booking -d booking`.
 
 ## Utilization report
 
-`GET /reports/utilization?from&to` (ADMIN) is raw SQL in `apps/api/src/reports/reports.service.ts`: CTEs build each resource's working window per office-local day with `generate_series` and `AT TIME ZONE` (so a DST day with 23 or 25 hours is counted correctly), bookings are clipped to the period with `GREATEST/LEAST`, and `RANK() OVER (PARTITION BY type ORDER BY booked_hours DESC)` gives the rank within the type. `to` is exclusive.
+`GET /reports/utilization?from&to` (ADMIN) is raw SQL in `apps/api/src/reports/reports.service.ts`: CTEs build each resource's working window per office-local day with `generate_series` and `AT TIME ZONE` (so a DST day with 23 or 25 hours is counted correctly), bookings are clipped to the period with `GREATEST/LEAST`, and `RANK() OVER (PARTITION BY type ORDER BY utilization_percent DESC)` gives the rank within the type, so a resource with shorter working hours is not penalised. `to` is exclusive.
 
 ## Frontend notes
 

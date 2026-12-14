@@ -65,7 +65,10 @@ export class ReportsService {
         SELECT r.id AS resource_id, r.name, r.type,
                COALESCE(bk.booking_count, 0) AS booking_count,
                COALESCE(bk.hours, 0) AS booked_hours,
-               COALESCE(av.hours, 0) AS available_hours
+               COALESCE(av.hours, 0) AS available_hours,
+               CASE WHEN COALESCE(av.hours, 0) > 0
+                    THEN ROUND((COALESCE(bk.hours, 0) / av.hours * 100)::numeric, 2)::float8
+                    ELSE 0 END AS utilization_percent
         FROM resources r
         LEFT JOIN booked bk ON bk.resource_id = r.id
         LEFT JOIN available av ON av.resource_id = r.id
@@ -74,8 +77,8 @@ export class ReportsService {
              booking_count::int AS booking_count,
              ROUND(booked_hours::numeric, 2)::float8 AS booked_hours,
              ROUND(available_hours::numeric, 2)::float8 AS available_hours,
-             CASE WHEN available_hours > 0 THEN ROUND((booked_hours / available_hours * 100)::numeric, 2)::float8 ELSE 0 END AS utilization_percent,
-             RANK() OVER (PARTITION BY type ORDER BY booked_hours DESC)::int AS rank_in_type
+             utilization_percent,
+             RANK() OVER (PARTITION BY type ORDER BY utilization_percent DESC)::int AS rank_in_type
       FROM stats
       ORDER BY type, rank_in_type, name`;
 

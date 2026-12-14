@@ -48,6 +48,24 @@ describe('Utilization report (e2e)', () => {
     expect(byName.Desk).toMatchObject({ bookingCount: 1, rankInType: 1, type: 'DESK' });
   });
 
+  it('ranks by utilization percent, not by booked hours', async () => {
+    const user = await registerUser(ctx);
+    const long = await createResource(ctx, admin, { name: 'Long', timezone: 'UTC', workingHours: { start: '08:00', end: '20:00' } });
+    const short = await createResource(ctx, admin, { name: 'Short', timezone: 'UTC', workingHours: { start: '08:00', end: '12:00' } });
+    const insert = (resourceId: string, start: string, end: string) =>
+      ctx.prisma.booking.create({
+        data: { resourceId, userId: user.userId, startAt: new Date(start), endAt: new Date(end), title: 'x' },
+      });
+    await insert(long.id, '2030-01-10T08:00:00Z', '2030-01-10T12:00:00Z');
+    await insert(short.id, '2030-01-10T08:00:00Z', '2030-01-10T10:00:00Z');
+
+    const res = await report('2030-01-10T00:00:00Z', '2030-01-11T00:00:00Z').expect(200);
+    const byName = Object.fromEntries(res.body.map((r: { name: string }) => [r.name, r]));
+
+    expect(byName.Long).toMatchObject({ bookedHours: 4, utilizationPercent: 33.33, rankInType: 2 });
+    expect(byName.Short).toMatchObject({ bookedHours: 2, utilizationPercent: 50, rankInType: 1 });
+  });
+
   it('computes available hours per office-local day across a DST change', async () => {
     await createResource(ctx, admin, { name: 'Kyiv', timezone: 'Europe/Kyiv', workingHours: { start: '00:00', end: '24:00' } });
     // 2026-03-29 has only 23 hours in Kyiv (clocks jump 03:00 -> 04:00)
