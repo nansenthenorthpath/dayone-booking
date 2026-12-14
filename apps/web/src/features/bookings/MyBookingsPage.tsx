@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import type { Booking } from '@task-manager/api-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bookingsApi } from '../../api/bookings.api';
 import { queryKeys } from '../../api/query-keys';
-import type { Booking } from '../../api/types';
 import { useCurrentUser } from '../../auth/AuthContext';
 import { EmptyState, ErrorState, Loading } from '../../components/QueryBoundary';
 import { useCancelBooking } from '../../hooks/useBookingMutations';

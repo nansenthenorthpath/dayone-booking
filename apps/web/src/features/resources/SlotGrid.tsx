@@ -1,5 +1,5 @@
+import type { Slot } from '@task-manager/api-types';
 import { type KeyboardEvent, useRef } from 'react';
-import type { Slot } from '../../api/types';
 import { formatTime } from '../../lib/time';
 
 export interface SlotRange {

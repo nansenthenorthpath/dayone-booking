@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { Resource, User } from '@task-manager/api-types';
 import { clockToMinutes } from '@task-manager/shared';
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { toApiError } from '../../api/errors';
-import type { Resource, User } from '../../api/types';
 import { FormField } from '../../components/FormField';
 import { useCreateBooking } from '../../hooks/useBookingMutations';
 import { applyServerErrors } from '../../lib/apply-server-errors';

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Booking, User } from '@task-manager/api-types';
 import { clockToMinutes } from '@task-manager/shared';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -6,7 +7,6 @@ import { bookingsApi } from '../../api/bookings.api';
 import { toApiError } from '../../api/errors';
 import { queryKeys } from '../../api/query-keys';
 import { resourcesApi } from '../../api/resources.api';
-import type { Booking, User } from '../../api/types';
 import { FormField } from '../../components/FormField';
 import { Loading } from '../../components/QueryBoundary';
 import { useToast } from '../../components/Toast';
