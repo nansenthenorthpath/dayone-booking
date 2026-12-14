@@ -82,7 +82,8 @@ async function seed(prisma: Prisma.TransactionClient): Promise<void> {
            ((current_date - g.d::int) + s.e) AT TIME ZONE r.timezone,
            (CASE WHEN (r.rn * 7 + g.d * 3 + s.n) % 10 = 0 THEN 'CANCELLED' ELSE 'ACTIVE' END)::"BookingStatus",
            (${TITLES}::text[])[1 + ((r.rn * 3 + g.d + s.n) % ${TITLES.length}::int)]
-    FROM res r CROSS JOIN generate_series(1, ${PAST_DAYS}::int) AS g(d) CROSS JOIN slots s CROSS JOIN u`;
+    FROM res r CROSS JOIN generate_series(1, ${PAST_DAYS}::int) AS g(d) CROSS JOIN slots s CROSS JOIN u
+    WHERE (r.rn * 5 + g.d * 7 + s.n * 3) % 9 >= r.rn % 5`;
 
   await prisma.$executeRaw`
     WITH u AS (SELECT array_agg(id ORDER BY email) AS ids FROM users WHERE role = 'USER'),
