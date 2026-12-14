@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Resource } from '@task-manager/api-types';
+import { BOOKING_RULES } from '@task-manager/shared';
 import { DateTime } from 'luxon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
 import { RESOURCE_TYPE_LABEL } from '../../shared/lib/labels';
@@ -13,6 +15,7 @@ import { Button } from '../../shared/ui/Button';
 import { ResourceTypeIcon } from '../../shared/ui/icons';
 import { EmptyState, QueryBoundary } from '../../shared/ui/QueryBoundary';
 import { Skeleton, SkeletonSlots } from '../../shared/ui/Skeleton';
+import { StatusPage } from '../../shared/ui/StatusPage';
 import { useToast } from '../../shared/ui/Toast';
 import { useCurrentUser } from '../auth';
 import { BookingForm, MAX_SLOTS_PER_BOOKING } from '../bookings';
@@ -29,6 +32,9 @@ const PROBLEM_TEXT: Record<RangeProblem, string> = {
 export function ResourcePage() {
   const { id = '' } = useParams();
   const resourceQuery = useQuery({ queryKey: queryKeys.resource(id), queryFn: () => resourcesApi.get(id) });
+  if (resourceQuery.isError && toApiError(resourceQuery.error).status === 404) {
+    return <StatusPage code="404" title="Resource not found" message="It may have been removed, or the link is incomplete." />;
+  }
 
   return (
     <QueryBoundary
@@ -58,6 +64,7 @@ function ResourceDay({ resource }: { resource: Resource }) {
   const now = useNow();
   const [params, setParams] = useSearchParams();
   const today = todayIn(resource.timezone);
+  const lastDay = DateTime.fromISO(today).plus({ days: BOOKING_RULES.maxHorizonDays }).toISODate() ?? today;
   const date = params.get('date') ?? today;
 
   const availability = useQuery({
@@ -116,9 +123,15 @@ function ResourceDay({ resource }: { resource: Resource }) {
             </Button>
             <label className="field">
               <span className="field-label">Date ({resource.timezone})</span>
-              <input type="date" value={date} min={today} onChange={(e) => e.target.value && setParams({ date: e.target.value })} />
+              <input
+                type="date"
+                value={date}
+                min={today}
+                max={lastDay}
+                onChange={(e) => e.target.value && setParams({ date: e.target.value })}
+              />
             </label>
-            <Button variant="secondary" aria-label="Next day" onClick={() => shiftDay(1)}>
+            <Button variant="secondary" aria-label="Next day" onClick={() => shiftDay(1)} disabled={date >= lastDay}>
               →
             </Button>
             {date !== today && (
@@ -182,7 +195,7 @@ function ResourceDay({ resource }: { resource: Resource }) {
             <h2>Book a time</h2>
             <p className="muted">
               {resource.isActive
-                ? 'Choose a start slot, then an end slot. Hold Shift with the arrow keys to extend a selection.'
+                ? `Choose a start slot, then an end slot. Bookings last 15 minutes to 4 hours and can be made up to ${BOOKING_RULES.maxHorizonDays} days ahead.`
                 : 'This resource is inactive, so it cannot be booked.'}
             </p>
             <p className="subtle">

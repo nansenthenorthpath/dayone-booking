@@ -3,6 +3,7 @@ import type { Availability, Booking, BookingPage, CreateBookingBody, Resource, U
 import { bookingsApi } from '../../shared/api/bookings.api';
 import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
+import { formatRange } from '../../shared/lib/time';
 import { useToast } from '../../shared/ui/Toast';
 
 export type CachedBooking = Booking & { pending?: true };
@@ -89,7 +90,8 @@ export function useCreateBooking(resource: Resource, user: User) {
       const apiError = toApiError(error);
       if (apiError.code === 'BOOKING_OVERLAP') toast.show(SLOT_TAKEN_MESSAGE, 'error');
     },
-    onSuccess: () => toast.show('Booking created', 'success'),
+    onSuccess: (created) =>
+      toast.show(`Booked ${created.resourceName} · ${formatRange(created.startAt, created.endAt, user.timezone)}`, 'success'),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.availabilityOf(resource.id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.myBookingsAll });

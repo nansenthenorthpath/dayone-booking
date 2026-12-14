@@ -1,6 +1,7 @@
 import type { Role } from '@task-manager/shared';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { ForbiddenPage } from '../../shared/ui/StatusPage';
 import { useAuth } from './AuthContext';
 
 export function RequireAuth() {
@@ -25,6 +26,6 @@ export function RequireAuth() {
 export function RequireRole({ role }: { role: Role }) {
   const { state } = useAuth();
   if (state.status !== 'authenticated') return null;
-  if (state.user.role !== role) return <Navigate to="/" replace />;
+  if (state.user.role !== role) return <ForbiddenPage />;
   return <Outlet />;
 }

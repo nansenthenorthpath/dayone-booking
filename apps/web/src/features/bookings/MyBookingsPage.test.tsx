@@ -77,6 +77,19 @@ describe('MyBookingsPage', () => {
     expect(await screen.findByText('Booking cancelled')).toBeInTheDocument();
   });
 
+  it('disables Cancel and says why when the booking starts within the cutoff', async () => {
+    const soon = {
+      ...booking,
+      startAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+      endAt: new Date(Date.now() + 65 * 60_000).toISOString(),
+    };
+    server.use(http.get('*/bookings/me', () => HttpResponse.json({ items: [soon], nextCursor: null })));
+    renderPage();
+    const button = await screen.findByRole('button', { name: 'Cancel' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/can no longer be cancelled/)).toBeInTheDocument();
+  });
+
   it('offers a way out when there is nothing booked', async () => {
     server.use(http.get('*/bookings/me', () => HttpResponse.json({ items: [], nextCursor: null })));
     renderPage();
