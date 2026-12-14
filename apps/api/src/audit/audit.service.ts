@@ -1,16 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { decodeCursor, Page, toPage } from '../common/pagination/cursor';
-import { Clock } from '../infrastructure/clock/clock';
-import { PrismaService, Tx } from '../infrastructure/database/prisma.service';
-
-export interface AuditEntry {
-  actorId: string | null;
-  action: string;
-  entity: string;
-  entityId: string;
-  payload?: Prisma.InputJsonValue;
-}
+import { PrismaService } from '../infrastructure/database/prisma.service';
 
 export interface AuditRecord {
   id: string;
@@ -34,23 +25,7 @@ interface AuditRow {
 
 @Injectable()
 export class AuditService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly clock: Clock,
-  ) {}
-
-  async record(tx: Tx, entry: AuditEntry): Promise<void> {
-    await tx.auditLog.create({
-      data: {
-        actorId: entry.actorId,
-        action: entry.action,
-        entity: entry.entity,
-        entityId: entry.entityId,
-        payload: entry.payload ?? {},
-        createdAt: this.clock.now(),
-      },
-    });
-  }
+  constructor(private readonly prisma: PrismaService) {}
 
   async list(limit: number, cursor?: string): Promise<Page<AuditRecord>> {
     const after = cursor ? decodeCursor(cursor) : null;

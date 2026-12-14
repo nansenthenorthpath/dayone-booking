@@ -17,3 +17,6 @@ export type ResourceType = (typeof RESOURCE_TYPES)[number];
 
 export const BOOKING_STATUSES = ['ACTIVE', 'CANCELLED'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export const CANCEL_REASONS = ['OWNER', 'ADMIN', 'RESOURCE_DEACTIVATED'] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];

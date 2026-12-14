@@ -10,7 +10,7 @@ import { validateEnv } from './config/env.validation';
 import { EventsModule } from './events/events.module';
 import { HealthController } from './health/health.controller';
 import { ClockModule } from './infrastructure/clock/clock';
-import { PrismaModule } from './infrastructure/database/prisma.module';
+import { DatabaseModule } from './infrastructure/database/database.module';
 import { ReportsModule } from './reports/reports.module';
 import { ResourcesModule } from './resources/resources.module';
 import { UsersModule } from './users/users.module';
@@ -18,7 +18,7 @@ import { UsersModule } from './users/users.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv, cache: true }),
-    PrismaModule,
+    DatabaseModule,
     ClockModule,
     EventsModule,
     AuthModule,

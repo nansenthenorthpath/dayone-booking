@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/errors/app.exception';
 import { PrismaService } from '../infrastructure/database/prisma.service';
+import { TransactionRunner } from '../infrastructure/database/transaction-runner';
 import { UserDto } from '../users/dto/user.dto';
 import { toUserDto } from '../users/user.presenter';
 import { UsersService } from '../users/users.service';
@@ -24,10 +24,10 @@ export interface Session {
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly transactions: TransactionRunner,
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     private readonly refreshTokens: RefreshTokenService,
-    private readonly audit: AuditService,
   ) {}
 
   async register(dto: RegisterDto): Promise<Session> {
@@ -36,9 +36,9 @@ export class AuthService {
     }
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
-    const { user, refreshToken } = await this.prisma.$transaction(async (tx) => {
+    const { user, refreshToken } = await this.transactions.run(async ({ tx, audit }) => {
       const created = await this.users.create(tx, { email: dto.email, passwordHash, timezone: dto.timezone });
-      await this.audit.record(tx, { actorId: created.id, action: 'USER_REGISTERED', entity: 'User', entityId: created.id });
+      await audit({ type: 'USER_REGISTERED', userId: created.id });
       return { user: created, refreshToken: await this.refreshTokens.issue(tx, created.id) };
     });
     return this.buildSession(user, refreshToken);
