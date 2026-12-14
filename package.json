@@ -19,9 +19,10 @@
     "check:api-types": "pnpm gen:api-types && git diff --exit-code -- packages/api-types"
   },
   "devDependencies": {
+    "@task-manager/config": "workspace:*",
     "eslint": "^9.39.5",
     "prettier": "^3.10.3",
-    "@task-manager/config": "workspace:*"
+    "typescript": "^5.9.3"
   },
   "packageManager": "pnpm@12.29.0"
 }
