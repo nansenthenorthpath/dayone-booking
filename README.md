@@ -220,7 +220,7 @@ Reproduce: `docker compose exec db psql -U booking -d booking`.
 
 ## Trade-offs and limitations
 
-- SSE events are published in-process; running several API replicas would need a shared bus (e.g. Postgres `LISTEN/NOTIFY` or Redis).
+- SSE events are published in-process, with one channel per resource that exists only while someone listens. This works for a single API instance; several replicas would need a shared bus (Postgres `LISTEN/NOTIFY` or Redis).
 - The login rate limiter is in memory (per API process).
 - Access tokens are stateless: a deleted/demoted user keeps access until the 15-minute token expires.
 - The API image keeps dev dependencies so the same image can run `prisma migrate deploy`; a slimmer production image would split the migration step out.
