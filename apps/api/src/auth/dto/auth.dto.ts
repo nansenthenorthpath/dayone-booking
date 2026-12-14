@@ -31,6 +31,26 @@ export class LoginDto {
   password: string;
 }
 
+export class ChangePasswordDto {
+  @IsString()
+  @MaxLength(72)
+  currentPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72)
+  newPassword: string;
+}
+
+export class SessionDto {
+  id: string;
+  userAgent: string | null;
+  ip: string | null;
+  signedInAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
 export class AuthResponseDto {
   accessToken: string;
   @ApiProperty({ type: UserDto })
