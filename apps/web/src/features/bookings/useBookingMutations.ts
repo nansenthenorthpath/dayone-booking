@@ -5,7 +5,11 @@ import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
 import { useToast } from '../../shared/ui/Toast';
 
-type MyBookingsCache = InfiniteData<BookingPage, string | undefined>;
+export type CachedBooking = Booking & { pending?: true };
+type CachedBookingPage = Omit<BookingPage, 'items'> & { items: CachedBooking[] };
+type MyBookingsCache = InfiniteData<CachedBookingPage, string | undefined>;
+
+export const isPendingBooking = (booking: CachedBooking): boolean => booking.pending === true;
 type Snapshot<T> = Array<[QueryKey, T | undefined]>;
 
 interface CreateVariables {
@@ -33,7 +37,7 @@ function markSlotsTaken(data: Availability | undefined, startAt: string, endAt: 
   };
 }
 
-function addToFirstPage(data: MyBookingsCache | undefined, booking: Booking): MyBookingsCache | undefined {
+function addToFirstPage(data: MyBookingsCache | undefined, booking: CachedBooking): MyBookingsCache | undefined {
   const [first, ...rest] = data?.pages ?? [];
   if (!data || !first) return data;
   const items = [...first.items, booking].sort((a, b) => a.startAt.localeCompare(b.startAt));
@@ -61,8 +65,9 @@ export function useCreateBooking(resource: Resource, user: User) {
       const myBookings = queryClient.getQueriesData<MyBookingsCache>({ queryKey: queryKeys.myBookingsAll });
 
       availability.forEach(([key]) => queryClient.setQueryData<Availability>(key, (old) => markSlotsTaken(old, body.startAt, body.endAt)));
-      const optimistic: Booking = {
-        id: `optimistic-${Date.now()}`,
+      const optimistic: CachedBooking = {
+        id: `pending-${crypto.randomUUID()}`,
+        pending: true,
         resourceId: resource.id,
         resourceName: resource.name,
         userId: user.id,
