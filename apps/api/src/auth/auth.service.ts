@@ -107,7 +107,7 @@ export class AuthService {
     const user = await this.users.findById(userId);
     if (!user || !(await this.passwords.verify(dto.currentPassword, user.passwordHash))) {
       throw AppException.badRequest('VALIDATION_FAILED', 'Current password is incorrect', [
-        { field: 'currentPassword', message: 'Current password is incorrect' },
+        { field: 'currentPassword', messages: ['Current password is incorrect'] },
       ]);
     }
     await this.users.updatePasswordHash(userId, await this.passwords.hash(dto.newPassword));

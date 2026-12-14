@@ -74,7 +74,7 @@ describe('Sessions and account security (e2e)', () => {
       .set('Authorization', `Bearer ${mine.accessToken}`)
       .send({ currentPassword: 'Nope-nope-1', newPassword: 'Brand-new-pass1' })
       .expect(400);
-    expect(wrong.body.details[0].field).toBe('currentPassword');
+    expect(wrong.body.details[0]).toEqual({ field: 'currentPassword', messages: ['Current password is incorrect'] });
 
     await ctx
       .http()
