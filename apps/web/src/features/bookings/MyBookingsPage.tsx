@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { bookingsApi } from '../../shared/api/bookings.api';
 import { queryKeys } from '../../shared/api/query-keys';
 import { formatRange } from '../../shared/lib/time';
+import { useNow } from '../../shared/lib/useNow';
 import { EmptyState, ErrorState, Loading } from '../../shared/ui/QueryBoundary';
 import { useCurrentUser } from '../auth';
 import { RescheduleForm } from './RescheduleForm';
-import { useCancelBooking } from './useBookingMutations';
+import { isPendingBooking, useCancelBooking } from './useBookingMutations';
 
 const PAGE_SIZE = 20;
 
@@ -39,7 +40,7 @@ export function MyBookingsPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const items = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
-  const now = Date.now();
+  const now = useNow();
 
   return (
     <section>
@@ -56,7 +57,7 @@ export function MyBookingsPage() {
         {items.map((booking) => (
           <li key={booking.id} className="card">
             <BookingRow booking={booking} timezone={user.timezone} />
-            {booking.status === 'ACTIVE' && new Date(booking.startAt).getTime() > now && !booking.id.startsWith('optimistic-') && (
+            {booking.status === 'ACTIVE' && new Date(booking.startAt).getTime() > now && !isPendingBooking(booking) && (
               <div className="actions">
                 <button onClick={() => setReschedulingId(reschedulingId === booking.id ? null : booking.id)}>Reschedule</button>
                 <button disabled={cancel.isPending && cancel.variables?.id === booking.id} onClick={() => cancel.mutate(booking)}>
