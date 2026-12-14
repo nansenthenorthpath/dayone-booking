@@ -46,4 +46,10 @@ describe('BookingPolicy', () => {
     expect(codeOf(() => policy.assertCanReschedule(owner, booking('2030-01-11T10:00:00Z')))).toBeNull();
     expect(codeOf(() => policy.assertCanReschedule(admin, booking('2030-01-11T10:00:00Z')))).toBe('FORBIDDEN');
   });
+
+  it('records why a booking was cancelled', () => {
+    expect(policy.cancelReason(owner, booking('2030-01-11T10:00:00Z'))).toBe('OWNER');
+    expect(policy.cancelReason(admin, booking('2030-01-11T10:00:00Z'))).toBe('ADMIN');
+    expect(policy.cancelReason(admin, { userId: 'a1' })).toBe('OWNER');
+  });
 });
