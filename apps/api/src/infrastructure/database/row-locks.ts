@@ -1,4 +1,4 @@
-import { Tx } from '../../prisma/prisma.service';
+import { Tx } from './prisma.service';
 
 /** Serialises every booking-related write of one user (limit check, idempotency, reschedule). */
 export async function lockUser(tx: Tx, userId: string): Promise<void> {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BOOKING_RULES, MINUTE_MS, daySlotStarts } from '@task-manager/shared';
-import { Clock } from '../common/clock/clock';
-import { PrismaService } from '../prisma/prisma.service';
+import { Clock } from '../infrastructure/clock/clock';
+import { PrismaService } from '../infrastructure/database/prisma.service';
 import { AvailabilityDto } from './dto/resource.dto';
 import { toResourceDto } from './resource.presenter';
 import { ResourcesService } from './resources.service';

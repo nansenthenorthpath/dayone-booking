@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Resource } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
-import { Clock } from '../common/clock/clock';
-import { lockResourceForUpdate } from '../common/db/row-locks';
 import { AuthUser } from '../common/decorators/auth.decorators';
 import { AppException } from '../common/errors/app.exception';
 import { SlotEventsService } from '../events/slot-events.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { Clock } from '../infrastructure/clock/clock';
+import { PrismaService } from '../infrastructure/database/prisma.service';
+import { lockResourceForUpdate } from '../infrastructure/database/row-locks';
 import { CreateResourceDto, ListResourcesQueryDto, UpdateResourceDto } from './dto/resource.dto';
 import { parseWorkingHours } from './working-hours';
 

@@ -2,9 +2,9 @@ import { createHash } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { IDEMPOTENCY_TTL_HOURS } from '@task-manager/shared';
-import { Clock } from '../common/clock/clock';
 import { AppException } from '../common/errors/app.exception';
-import { Tx } from '../prisma/prisma.service';
+import { Clock } from '../infrastructure/clock/clock';
+import { Tx } from '../infrastructure/database/prisma.service';
 
 const HOUR_MS = 60 * 60 * 1000;
 

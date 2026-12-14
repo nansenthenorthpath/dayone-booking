@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ResourceType } from '@task-manager/shared';
 import { AppException } from '../common/errors/app.exception';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../infrastructure/database/prisma.service';
 import { UtilizationRowDto } from './dto/utilization.dto';
 
 const MAX_RANGE_DAYS = 366;

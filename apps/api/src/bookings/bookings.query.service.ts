@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BookingStatus } from '@task-manager/shared';
 import { decodeCursor, Page, toPage } from '../common/pagination/cursor';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../infrastructure/database/prisma.service';
 import { BookingDto } from './dto/booking.dto';
 
 export interface BookingListFilter {

@@ -2,16 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { Resource } from '@prisma/client';
 import { BOOKING_RULES, checkBookingWindow, isBookingLimitReached, WorkingHours } from '@task-manager/shared';
 import { AuditService } from '../audit/audit.service';
-import { Clock } from '../common/clock/clock';
-import { lockBooking, lockResourceForBooking, lockUser } from '../common/db/row-locks';
 import { AuthUser } from '../common/decorators/auth.decorators';
 import { AppException } from '../common/errors/app.exception';
 import { SlotEventsService } from '../events/slot-events.service';
-import { PrismaService, Tx } from '../prisma/prisma.service';
+import { IdempotencyService } from '../idempotency/idempotency.service';
+import { Clock } from '../infrastructure/clock/clock';
+import { PrismaService, Tx } from '../infrastructure/database/prisma.service';
+import { lockBooking, lockResourceForBooking, lockUser } from '../infrastructure/database/row-locks';
 import { BookingPolicy } from './booking.policy';
 import { bookingInclude, toBookingDto } from './booking.presenter';
 import { BookingDto, CreateBookingDto, UpdateBookingDto } from './dto/booking.dto';
-import { IdempotencyService } from './idempotency.service';
 
 export interface CreatedBooking {
   body: BookingDto;

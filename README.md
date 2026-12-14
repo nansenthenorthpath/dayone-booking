@@ -20,7 +20,7 @@ docker compose up --build
 ```
 
 - App: <http://localhost:8080> (nginx serves the SPA and proxies `/api` to the API, so there is no CORS and the `SameSite=Strict` cookie just works)
-- Swagger: <http://localhost:8080/api/docs>
+- Swagger: <http://localhost:8080/api/docs> (`/docs` redirects there)
 - Decisions and requirement traceability: `docs/DECISIONS.md`, `docs/REQUIREMENTS.md`
 - The one-shot `migrate` service applies migrations and runs the (idempotent) seed before the API starts.
 - The API refuses to start without a valid `JWT_SECRET` (config is validated on boot).
@@ -72,7 +72,7 @@ pnpm check:api-types    # the same, then fail if the committed types are stale (
 ## Structure
 
 ```
-apps/api            NestJS: auth, users, resources, bookings, audit, reports, events (SSE), common
+apps/api            NestJS: auth, users, resources, bookings, idempotency, audit, reports, events (SSE); infrastructure/ (database, clock); common/ (HTTP filter, guards, decorators, pagination)
   prisma/migrations  schema + integrity constraints (hand-written SQL)
   src/seed           seed script (generate_series, set-based SQL)
   test               e2e tests (Testcontainers)
