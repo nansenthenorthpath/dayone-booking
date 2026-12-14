@@ -13,6 +13,8 @@ const PAGE_SIZE = 25;
 
 const dayStart = (date: string | undefined) => (date ? new Date(`${date}T00:00:00`).toISOString() : undefined);
 
+const FIRST_PAGE: string | undefined = undefined;
+
 export function AdminBookingsPage() {
   const user = useCurrentUser();
   const [params, setParams] = useSearchParams();
@@ -30,7 +32,7 @@ export function AdminBookingsPage() {
   });
   const query = useInfiniteQuery({
     queryKey: queryKeys.adminBookings(filters),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: FIRST_PAGE,
     queryFn: ({ pageParam }) =>
       bookingsApi.listAll({ limit: PAGE_SIZE, cursor: pageParam, ...filters, from: dayStart(filters.from), to: dayStart(filters.to) }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,

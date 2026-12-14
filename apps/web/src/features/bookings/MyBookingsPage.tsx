@@ -11,6 +11,8 @@ import { RescheduleForm } from './RescheduleForm';
 
 const PAGE_SIZE = 20;
 
+const FIRST_PAGE: string | undefined = undefined;
+
 export function MyBookingsPage() {
   const user = useCurrentUser();
   const [includePast, setIncludePast] = useState(false);
@@ -20,7 +22,7 @@ export function MyBookingsPage() {
 
   const query = useInfiniteQuery({
     queryKey: queryKeys.myBookings({ includePast }),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: FIRST_PAGE,
     queryFn: ({ pageParam }) =>
       bookingsApi.listMine({ limit: PAGE_SIZE, cursor: pageParam, from: includePast ? undefined : fromRef.current }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,

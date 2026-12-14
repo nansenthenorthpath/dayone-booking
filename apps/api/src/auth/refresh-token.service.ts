@@ -38,10 +38,7 @@ export class RefreshTokenService {
     return token;
   }
 
-  /**
-   * Atomically swaps a refresh token for a new one in the same family.
-   * Presenting an already revoked token revokes the whole family (token theft signal).
-   */
+  // Reusing a revoked token signals theft, so the whole family is revoked.
   async rotate(token: string): Promise<RotationResult> {
     const rotation = await this.prisma.$transaction(async (tx): Promise<RotationResult & { familyId?: string }> => {
       const existing = await tx.refreshToken.findUnique({ where: { tokenHash: RefreshTokenService.hash(token) } });
