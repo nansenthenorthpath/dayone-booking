@@ -40,22 +40,20 @@ The seed creates 1 admin, 20 users, 15 resources (rooms, desks, equipment; two o
 
 ```bash
 docker compose up -d db
-npm install
-npm run build:shared
+pnpm install
 cp apps/api/.env.example apps/api/.env      # adjust DATABASE_URL / JWT_SECRET, COOKIE_SECURE=false for plain http
-cd apps/api && npx prisma migrate deploy && npx nest build && node dist/seed/seed.js
-npm run dev:api        # http://localhost:3000
-npm run dev:web        # http://localhost:5173 (proxies /api)
+pnpm prepare:workspace
+pnpm --filter @task-manager/api build && pnpm db:setup
+pnpm dev:api           # http://localhost:3000
+pnpm dev:web           # http://localhost:5173 (proxies /api)
 ```
 
 ### Tests
 
 ```bash
-npm run build:shared
-npm test -w @task-manager/shared      # booking rules, DST (vitest)
-npm test -w @task-manager/api         # unit tests (jest)
-npm run test:e2e -w @task-manager/api # e2e on a real PostgreSQL via Testcontainers (needs Docker)
-npm test -w @task-manager/web         # interceptor + optimistic rollback (vitest + Testing Library + MSW)
+pnpm test        # shared rules and DST (vitest), api unit (jest), web (vitest + Testing Library + MSW)
+pnpm test:e2e    # e2e on a real PostgreSQL via Testcontainers (needs Docker)
+pnpm ci          # format, lint, typecheck, unit and e2e
 ```
 
 Set `E2E_DATABASE_URL` to run the e2e suite against an existing database instead of starting a container (the suite truncates its tables).
@@ -67,8 +65,7 @@ Highlights: 20 parallel `POST /bookings` from 20 users for one slot → exactly 
 The frontend types are generated from the Swagger document, never hand-written:
 
 ```bash
-cd apps/api && npx nest build && node dist/scripts/export-openapi.js openapi.json
-npm run gen:api-types
+pnpm gen:api-types
 ```
 
 ## Structure

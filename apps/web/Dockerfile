@@ -1,13 +1,14 @@
 FROM node:22-alpine AS build
+RUN npm install -g pnpm@12.29.0
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN npm ci
+RUN pnpm install --frozen-lockfile
 COPY packages/shared packages/shared
 COPY apps/web apps/web
-RUN npm run build -w @task-manager/shared && npm run build -w @task-manager/web
+RUN pnpm build:shared && pnpm --filter @task-manager/web build
 
 FROM nginx:1.27-alpine
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf

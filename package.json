@@ -1,23 +1,21 @@
 {
   "name": "task-manager",
   "private": true,
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
   "scripts": {
-    "build:shared": "npm run build -w @task-manager/shared",
-    "prisma:generate": "npm run prisma:generate -w @task-manager/api",
-    "dev:api": "npm run start:dev -w @task-manager/api",
-    "dev:web": "npm run dev -w @task-manager/web",
-    "gen:api-types": "npm run export:openapi -w @task-manager/api && npm run gen:types -w @task-manager/web",
+    "build:shared": "pnpm --filter @task-manager/shared build",
+    "prisma:generate": "pnpm --filter @task-manager/api prisma:generate",
+    "prepare:workspace": "pnpm build:shared && pnpm prisma:generate",
+    "dev:api": "pnpm --filter @task-manager/api start:dev",
+    "dev:web": "pnpm --filter @task-manager/web dev",
+    "gen:api-types": "pnpm --filter @task-manager/api build && pnpm --filter @task-manager/api export:openapi && pnpm --filter @task-manager/web gen:types",
+    "db:setup": "pnpm --filter @task-manager/api db:setup",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run build:shared && npm run prisma:generate && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web && tsc --noEmit -p packages/shared",
-    "pretest": "npm run build:shared && npm run prisma:generate",
-    "test": "npm run test --workspaces --if-present",
-    "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e -w @task-manager/api"
+    "typecheck": "pnpm prepare:workspace && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web && tsc --noEmit -p packages/shared",
+    "test": "pnpm prepare:workspace && pnpm --recursive --if-present test",
+    "test:e2e": "pnpm prepare:workspace && pnpm --filter @task-manager/api test:e2e",
+    "ci": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -28,5 +26,6 @@
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "typescript-eslint": "^8.75.0"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
