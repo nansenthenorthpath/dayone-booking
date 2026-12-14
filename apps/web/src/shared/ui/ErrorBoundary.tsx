@@ -14,11 +14,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" className="error-box">
-        <h2>Something went wrong</h2>
-        <p>{this.state.error.message}</p>
-        <button onClick={() => window.location.reload()}>Reload the page</button>
-      </div>
+      <main className="auth-layout">
+        <section role="alert" className="status-page">
+          <h1>The page stopped working</h1>
+          <p className="muted">Reload to try again. Your bookings are safe on the server.</p>
+          <div className="form-actions">
+            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+            <a className="btn btn-secondary" href="/">
+              Back to resources
+            </a>
+          </div>
+        </section>
+      </main>
     );
   }
 }

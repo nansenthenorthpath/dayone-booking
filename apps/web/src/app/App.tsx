@@ -1,13 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AdminBookingsPage, AdminReportPage, AdminResourcesPage } from '../features/admin';
 import { RequireAuth, RequireRole, AuthProvider, LoginPage, RegisterPage } from '../features/auth';
 import { MyBookingsPage } from '../features/bookings';
 import { ResourcePage, ResourcesPage } from '../features/resources';
 import { toApiError } from '../shared/api/errors';
 import { ErrorBoundary } from '../shared/ui/ErrorBoundary';
+import { SkeletonRows } from '../shared/ui/Skeleton';
+import { NotFoundPage } from '../shared/ui/StatusPage';
 import { ToastProvider } from '../shared/ui/Toast';
 import { Layout } from './Layout';
+
+const AdminResourcesPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminResourcesPage })));
+const AdminBookingsPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminBookingsPage })));
+const AdminReportPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminReportPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,13 +45,34 @@ export function App() {
                     <Route path="bookings" element={<MyBookingsPage />} />
                     <Route path="admin" element={<RequireRole role="ADMIN" />}>
                       <Route index element={<Navigate to="resources" replace />} />
-                      <Route path="resources" element={<AdminResourcesPage />} />
-                      <Route path="bookings" element={<AdminBookingsPage />} />
-                      <Route path="report" element={<AdminReportPage />} />
+                      <Route
+                        path="resources"
+                        element={
+                          <Suspense fallback={<SkeletonRows />}>
+                            <AdminResourcesPage />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="bookings"
+                        element={
+                          <Suspense fallback={<SkeletonRows />}>
+                            <AdminBookingsPage />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="report"
+                        element={
+                          <Suspense fallback={<SkeletonRows />}>
+                            <AdminReportPage />
+                          </Suspense>
+                        }
+                      />
                     </Route>
+                    <Route path="*" element={<NotFoundPage />} />
                   </Route>
                 </Route>
-                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </AuthProvider>
           </BrowserRouter>

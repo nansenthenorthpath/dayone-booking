@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { BOOKING_RULES } from '@task-manager/shared';
 import { DateTime } from 'luxon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -86,6 +87,7 @@ export function MyBookingsPage() {
           const pending = isPendingBooking(booking);
           const status = bookingStatus(booking, now, pending);
           const editable = booking.status === 'ACTIVE' && new Date(booking.startAt).getTime() > now && !pending;
+          const withinCutoff = new Date(booking.startAt).getTime() - now < BOOKING_RULES.cancelCutoffMinutes * 60_000;
           const start = DateTime.fromISO(booking.startAt, { zone: user.timezone });
           return (
             <li key={booking.id} className={pending ? 'card booking-item-pending' : 'card'}>
@@ -114,9 +116,20 @@ export function MyBookingsPage() {
                     >
                       {reschedulingId === booking.id ? 'Close' : 'Reschedule'}
                     </Button>
-                    <Button size="sm" variant="danger-quiet" onClick={() => setCancelling(booking)}>
+                    <Button
+                      size="sm"
+                      variant="danger-quiet"
+                      disabled={withinCutoff}
+                      aria-describedby={withinCutoff ? `cutoff-${booking.id}` : undefined}
+                      onClick={() => setCancelling(booking)}
+                    >
                       Cancel
                     </Button>
+                    {withinCutoff && (
+                      <span id={`cutoff-${booking.id}`} className="subtle">
+                        Starts in under {BOOKING_RULES.cancelCutoffMinutes} min, so it can no longer be cancelled.
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
