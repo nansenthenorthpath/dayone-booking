@@ -1,0 +1,86 @@
+import { Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { User } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import { AuditService } from '../audit/audit.service';
+import { AppException } from '../common/errors/app.exception';
+import { PrismaService } from '../prisma/prisma.service';
+import { UserDto } from '../users/dto/user.dto';
+import { toUserDto } from '../users/user.presenter';
+import { UsersService } from '../users/users.service';
+import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { RefreshTokenService } from './refresh-token.service';
+
+const BCRYPT_ROUNDS = 10;
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', BCRYPT_ROUNDS);
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  user: UserDto;
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly users: UsersService,
+    private readonly jwt: JwtService,
+    private readonly refreshTokens: RefreshTokenService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async register(dto: RegisterDto): Promise<Session> {
+    if (await this.users.findByEmail(dto.email)) {
+      throw AppException.conflict('EMAIL_TAKEN', 'A user with this email already exists');
+    }
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
+    const { user, refreshToken } = await this.prisma.$transaction(async (tx) => {
+      const created = await this.users.create(tx, { email: dto.email, passwordHash, timezone: dto.timezone });
+      await this.audit.record(tx, { actorId: created.id, action: 'USER_REGISTERED', entity: 'User', entityId: created.id });
+      return { user: created, refreshToken: await this.refreshTokens.issue(tx, created.id) };
+    });
+    return this.buildSession(user, refreshToken);
+  }
+
+  async login(dto: LoginDto): Promise<Session> {
+    const user = await this.users.findByEmail(dto.email);
+    const passwordOk = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !passwordOk) {
+      throw AppException.unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+    const refreshToken = await this.refreshTokens.issue(this.prisma, user.id);
+    return this.buildSession(user, refreshToken);
+  }
+
+  async refresh(refreshToken: string | undefined): Promise<Session> {
+    if (!refreshToken) throw AppException.unauthorized('REFRESH_TOKEN_INVALID', 'Missing refresh token');
+
+    const result = await this.refreshTokens.rotate(refreshToken);
+    switch (result.status) {
+      case 'reused':
+        throw AppException.unauthorized('REFRESH_TOKEN_REUSED', 'Refresh token reuse detected; all sessions were revoked');
+      case 'invalid':
+      case 'expired':
+        throw AppException.unauthorized('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
+    }
+
+    const user = await this.users.findById(result.userId);
+    if (!user) throw AppException.unauthorized('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
+    return this.buildSession(user, result.token);
+  }
+
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (refreshToken) await this.refreshTokens.revokeByToken(refreshToken);
+  }
+
+  async logoutAll(userId: string): Promise<void> {
+    await this.refreshTokens.revokeAllForUser(userId);
+  }
+
+  private async buildSession(user: User, refreshToken: string): Promise<Session> {
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role });
+    return { accessToken, refreshToken, user: toUserDto(user) };
+  }
+}
