@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/Toast';
 import { LoginPage } from './features/auth/LoginPage';
+import { ResourcePage } from './features/resources/ResourcePage';
 import { ResourcesPage } from './features/resources/ResourcesPage';
 
 const queryClient = new QueryClient({
@@ -34,6 +35,7 @@ export function App() {
                 <Route element={<RequireAuth />}>
                   <Route element={<Layout />}>
                     <Route index element={<ResourcesPage />} />
+                    <Route path="resources/:id" element={<ResourcePage />} />
                   </Route>
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
