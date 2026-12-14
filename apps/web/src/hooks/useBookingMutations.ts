@@ -45,7 +45,7 @@ function patchBooking(data: MyBookingsCache | undefined, id: string, patch: Part
   return { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.map((b) => (b.id === id ? { ...b, ...patch } : b)) })) };
 }
 
-export const SLOT_TAKEN_MESSAGE = 'The slot was just taken by someone else. The grid has been refreshed.';
+export const SLOT_TAKEN_MESSAGE = 'Слот щойно зайняли';
 
 export function useCreateBooking(resource: Resource, user: User) {
   const queryClient = useQueryClient();
