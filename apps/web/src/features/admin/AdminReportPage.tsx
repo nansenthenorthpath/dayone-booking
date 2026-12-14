@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import type { UtilizationRow } from '@task-manager/api-types';
 import { DateTime } from 'luxon';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { bookingsApi } from '../../shared/api/bookings.api';
 import { queryKeys } from '../../shared/api/query-keys';
+import { t } from '../../shared/i18n';
 import { RESOURCE_TYPE_LABEL } from '../../shared/lib/labels';
+import { Badge } from '../../shared/ui/Badge';
+import { inputClass } from '../../shared/ui/Field';
 import { EmptyState, QueryBoundary } from '../../shared/ui/QueryBoundary';
 import { SkeletonRows } from '../../shared/ui/Skeleton';
 import { Table } from '../../shared/ui/Table';
+import { useToast } from '../../shared/ui/Toast';
 
 interface Period {
   from: string;
@@ -72,7 +76,7 @@ function SortableTable({ rows }: { rows: UtilizationRow[] }) {
               className={column.numeric ? 'num' : undefined}
               aria-sort={sort.key === column.key ? (sort.descending ? 'descending' : 'ascending') : 'none'}
             >
-              <button type="button" className="sort-button" onClick={() => toggle(column.key, column.numeric)}>
+              <button type="button" className="inline-flex items-center gap-1" onClick={() => toggle(column.key, column.numeric)}>
                 {column.label}
                 <span aria-hidden="true">{sort.key === column.key ? (sort.descending ? '↓' : '↑') : '↕'}</span>
               </button>
@@ -90,16 +94,16 @@ function SortableTable({ rows }: { rows: UtilizationRow[] }) {
             <td className="num">{row.bookedHours}</td>
             <td className="num">{row.availableHours}</td>
             <td>
-              <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                <span className="bar" aria-hidden="true">
-                  <span style={{ width: `${Math.min(100, row.utilizationPercent)}%` }} />
+              <div className="flex items-center justify-end gap-2">
+                <span className="h-1.5 w-28 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, row.utilizationPercent)}%` }} />
                 </span>
-                <span className="mono" style={{ minWidth: '4.5ch', textAlign: 'right' }}>
-                  {row.utilizationPercent}%
-                </span>
+                <span className="min-w-[4.5ch] text-right font-mono text-xs tabular-nums">{row.utilizationPercent}%</span>
               </div>
             </td>
-            <td className="num">#{row.rankInType}</td>
+            <td className="num">
+              <Badge tone="neutral">#{row.rankInType}</Badge>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -112,6 +116,10 @@ export function AdminReportPage() {
   const { from, to } = period;
   const valid = Boolean(from && to && from < to);
 
+  const toast = useToast();
+  useEffect(() => {
+    if (!valid) toast.show(t('The end date must be after the start date.'), 'error');
+  }, [valid, toast]);
   const query = useQuery({
     queryKey: queryKeys.utilization(from, to),
     queryFn: () => bookingsApi.utilization(new Date(from).toISOString(), new Date(to).toISOString()),
@@ -120,38 +128,39 @@ export function AdminReportPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div>
         <div>
-          <h1>Utilization</h1>
-          <p className="muted">Booked hours against opening hours for each resource, ranked within its type.</p>
+          <h1 className="text-xl font-semibold">{t('Utilization')}</h1>
+          <p className="text-fg-muted">Booked hours against opening hours. Rank compares a resource with others of the same type.</p>
         </div>
       </div>
-      <div className="toolbar">
-        <div className="preset-group" role="group" aria-label="Period presets">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="inline-flex overflow-hidden rounded-sm border border-(--line-strong)" role="group" aria-label="Period presets">
           {PRESETS.map((preset) => {
             const candidate = preset.period();
             const active = candidate.from === from && candidate.to === to;
             return (
-              <button key={preset.label} type="button" aria-pressed={active} onClick={() => setPeriod(candidate)}>
+              <button
+                key={preset.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPeriod(candidate)}
+                className="h-8 border-r border-(--line-strong) bg-surface px-3 text-sm text-fg-muted last:border-r-0 hover:bg-muted aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent pointer-coarse:h-11"
+              >
                 {preset.label}
               </button>
             );
           })}
         </div>
-        <label className="field">
-          <span className="field-label">From</span>
-          <input type="date" value={from} onChange={(e) => setPeriod({ from: e.target.value, to })} />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">From</span>
+          <input className={inputClass} type="date" value={from} onChange={(e) => setPeriod({ from: e.target.value, to })} />
         </label>
-        <label className="field">
-          <span className="field-label">To (exclusive)</span>
-          <input type="date" value={to} onChange={(e) => setPeriod({ from, to: e.target.value })} />
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">To (exclusive)</span>
+          <input className={inputClass} type="date" value={to} onChange={(e) => setPeriod({ from, to: e.target.value })} />
         </label>
       </div>
-      {!valid && (
-        <p role="alert" className="form-error">
-          The end date must be after the start date.
-        </p>
-      )}
       {valid && (
         <QueryBoundary
           query={query}

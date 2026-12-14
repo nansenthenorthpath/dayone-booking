@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole, AuthProvider, LoginPage, RegisterPage } from '../features/auth';
 import { MyBookingsPage } from '../features/bookings';
 import { ResourcePage, ResourcesPage } from '../features/resources';
+import { SettingsPage } from '../features/settings';
 import { toApiError } from '../shared/api/errors';
 import { ErrorBoundary } from '../shared/ui/ErrorBoundary';
 import { SkeletonRows } from '../shared/ui/Skeleton';
@@ -14,6 +15,8 @@ import { Layout } from './Layout';
 const AdminResourcesPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminResourcesPage })));
 const AdminBookingsPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminBookingsPage })));
 const AdminReportPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminReportPage })));
+
+const AdminAuditPage = lazy(() => import('../features/admin').then((m) => ({ default: m.AdminAuditPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,6 +46,7 @@ export function App() {
                     <Route index element={<ResourcesPage />} />
                     <Route path="resources/:id" element={<ResourcePage />} />
                     <Route path="bookings" element={<MyBookingsPage />} />
+                    <Route path="settings" element={<SettingsPage />} />
                     <Route path="admin" element={<RequireRole role="ADMIN" />}>
                       <Route index element={<Navigate to="resources" replace />} />
                       <Route
@@ -58,6 +62,14 @@ export function App() {
                         element={
                           <Suspense fallback={<SkeletonRows />}>
                             <AdminBookingsPage />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="audit"
+                        element={
+                          <Suspense fallback={<SkeletonRows />}>
+                            <AdminAuditPage />
                           </Suspense>
                         }
                       />

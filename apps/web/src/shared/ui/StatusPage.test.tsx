@@ -13,7 +13,7 @@ describe('status pages', () => {
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByText('/nope')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to resources' })).toHaveAttribute('href', '/');
-    expect(document.title).toBe('Page not found · Resource Booking');
+    expect(document.title).toBe('Page not found · DayOne');
   });
 
   it('tell a non-admin that the page is for admins', () => {

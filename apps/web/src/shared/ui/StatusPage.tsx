@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Button } from './Button';
+import { Button, linkButton } from './Button';
 
 interface Props {
   code: string;
@@ -13,20 +13,20 @@ export function StatusPage({ code, title, message }: Props) {
   const location = useLocation();
 
   useEffect(() => {
-    document.title = `${title} · Resource Booking`;
+    document.title = `${title} · DayOne`;
     return () => {
-      document.title = 'Resource Booking';
+      document.title = 'DayOne';
     };
   }, [title]);
 
   return (
-    <section className="status-page">
-      <p className="status-code mono">{code}</p>
-      <h1>{title}</h1>
-      <p className="muted">{message}</p>
-      <p className="subtle mono">{location.pathname}</p>
-      <div className="form-actions">
-        <Link className="btn btn-primary" to="/">
+    <section className="mx-auto mt-16 flex max-w-md flex-col items-start gap-3 px-4">
+      <p className="font-mono text-xl text-accent">{code}</p>
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <p className="text-fg-muted">{message}</p>
+      <p className="font-mono text-xs text-(--fg-subtle)">{location.pathname}</p>
+      <div className="flex gap-2">
+        <Link className={linkButton({ variant: 'primary' })} to="/">
           Back to resources
         </Link>
         <Button variant="secondary" onClick={() => navigate(-1)}>

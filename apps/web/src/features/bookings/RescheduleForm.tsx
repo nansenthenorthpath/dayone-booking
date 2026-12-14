@@ -7,10 +7,11 @@ import { bookingsApi } from '../../shared/api/bookings.api';
 import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
+import { t } from '../../shared/i18n';
 import { applyServerErrors } from '../../shared/lib/apply-server-errors';
-import { isoToLocalInput, localInputToIso } from '../../shared/lib/time';
+import { isoToLocalInput, localInputToIso, zoneName } from '../../shared/lib/time';
 import { Button } from '../../shared/ui/Button';
-import { Field } from '../../shared/ui/Field';
+import { Field, inputClass } from '../../shared/ui/Field';
 import { ErrorState } from '../../shared/ui/QueryBoundary';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { useToast } from '../../shared/ui/Toast';
@@ -29,7 +30,7 @@ interface FormValues {
 
 export function RescheduleForm({ booking, user, onDone }: Props) {
   const resource = useQuery({ queryKey: queryKeys.resource(booking.resourceId), queryFn: () => resourcesApi.get(booking.resourceId) });
-  if (resource.isPending) return <Skeleton height={80} />;
+  if (resource.isPending) return <Skeleton className="h-20 w-full" />;
   if (resource.isError) return <ErrorState error={resource.error} onRetry={() => void resource.refetch()} />;
   return <Inner booking={booking} user={user} onDone={onDone} hours={resource.data.workingHours} timezone={resource.data.timezone} />;
 }
@@ -48,14 +49,14 @@ function Inner({ booking, user, onDone, hours, timezone }: Props & { hours: { st
   const mutation = useMutation({
     mutationFn: (body: { startAt: string; endAt: string }) => bookingsApi.reschedule(booking.id, body),
     onSuccess: () => {
-      toast.show('Booking moved', 'success');
+      toast.show(t('Booking moved'), 'success');
       void queryClient.invalidateQueries({ queryKey: queryKeys.myBookingsAll });
       void queryClient.invalidateQueries({ queryKey: queryKeys.availabilityOf(booking.resourceId) });
       onDone();
     },
     onError: (error) => {
       const apiError = toApiError(error);
-      if (apiError.code === 'BOOKING_OVERLAP') form.setError('start', { message: 'That time is already booked.' });
+      if (apiError.code === 'BOOKING_OVERLAP') form.setError('start', { message: t('That time is already booked.') });
       else if (!applyServerErrors(apiError, form.setError)) toast.show(apiError.message, 'error');
     },
   });
@@ -72,21 +73,26 @@ function Inner({ booking, user, onDone, hours, timezone }: Props & { hours: { st
 
   const { errors } = form.formState;
   return (
-    <form onSubmit={onSubmit} noValidate className="stack" style={{ marginTop: 'var(--space-4)' }}>
-      <div className="form-grid">
-        <Field label={`Start (${user.timezone})`} error={errors.start?.message}>
-          <input type="datetime-local" step={900} {...form.register('start', { required: 'Choose a start time' })} />
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
+        <Field label={`Start (${zoneName(user.timezone)})`} error={errors.start?.message}>
+          <input
+            className={inputClass}
+            type="datetime-local"
+            step={900}
+            {...form.register('start', { required: t('Choose a start time') })}
+          />
         </Field>
-        <Field label="End" hint="15-minute steps, up to 4 hours" error={errors.end?.message}>
-          <input type="datetime-local" step={900} {...form.register('end', { required: 'Choose an end time' })} />
+        <Field label={t('End')} hint={t('15-minute steps, up to 4 hours')} error={errors.end?.message}>
+          <input className={inputClass} type="datetime-local" step={900} {...form.register('end', { required: t('Choose an end time') })} />
         </Field>
       </div>
-      <div className="form-actions">
+      <div className="flex gap-2">
         <Button type="submit" variant="primary" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Saving…' : 'Move booking'}
+          {mutation.isPending ? t('Saving…') : t('Confirm new time')}
         </Button>
         <Button variant="ghost" onClick={onDone}>
-          Keep current time
+          {t('Keep time')}
         </Button>
       </div>
     </form>

@@ -55,6 +55,19 @@ export function useSlotSelection(slots: readonly Slot[] | undefined, { maxSlots,
     [slots, maxSlots, onProblem],
   );
 
+  const select = useCallback(
+    (a: number, b: number) => {
+      if (!slots) return;
+      const problem = checkRange(slots, a, b, maxSlots);
+      if (problem) {
+        onProblem(problem);
+        return;
+      }
+      setSelection({ range: { from: Math.min(a, b), to: Math.max(a, b) }, fixed: a, pending: false });
+    },
+    [slots, maxSlots, onProblem],
+  );
+
   const extend = useCallback(
     (from: number, to: number) => {
       if (!slots) return;
@@ -79,5 +92,5 @@ export function useSlotSelection(slots: readonly Slot[] | undefined, { maxSlots,
     }
   }, [slots, selection.range, paused, onProblem]);
 
-  return { range: selection.range, anchor: selection.pending ? selection.fixed : null, pick, extend, clear };
+  return { range: selection.range, anchor: selection.pending ? selection.fixed : null, pick, extend, select, clear };
 }

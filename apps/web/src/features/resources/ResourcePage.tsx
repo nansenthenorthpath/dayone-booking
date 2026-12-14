@@ -1,25 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Resource } from '@task-manager/api-types';
 import { BOOKING_RULES } from '@task-manager/shared';
+import { Clock, Globe, Users } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { bookingsApi } from '../../shared/api/bookings.api';
 import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
+import { t } from '../../shared/i18n';
 import { RESOURCE_TYPE_LABEL } from '../../shared/lib/labels';
-import { formatRange, todayIn } from '../../shared/lib/time';
+import { formatRange, formatTime, todayIn, zoneName } from '../../shared/lib/time';
 import { useNow } from '../../shared/lib/useNow';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { Calendar } from '../../shared/ui/Calendar';
 import { ResourceTypeIcon } from '../../shared/ui/icons';
+import { Sheet } from '../../shared/ui/overlay';
 import { EmptyState, QueryBoundary } from '../../shared/ui/QueryBoundary';
 import { Skeleton, SkeletonSlots } from '../../shared/ui/Skeleton';
 import { StatusPage } from '../../shared/ui/StatusPage';
 import { useToast } from '../../shared/ui/Toast';
 import { useCurrentUser } from '../auth';
 import { BookingForm, MAX_SLOTS_PER_BOOKING } from '../bookings';
-import { SlotGrid, SlotLegend } from './SlotGrid';
+import { DayGrid, GridLegend } from './DayGrid';
+import { ModeSwitch, useTimeMode } from './ModeSwitch';
+import { nextFree, TimePicker } from './TimePicker';
 import { useSlotEvents } from './useSlotEvents';
 import { type RangeProblem, useSlotSelection } from './useSlotSelection';
 
@@ -33,15 +40,15 @@ export function ResourcePage() {
   const { id = '' } = useParams();
   const resourceQuery = useQuery({ queryKey: queryKeys.resource(id), queryFn: () => resourcesApi.get(id) });
   if (resourceQuery.isError && toApiError(resourceQuery.error).status === 404) {
-    return <StatusPage code="404" title="Resource not found" message="It may have been removed, or the link is incomplete." />;
+    return <StatusPage code="404" title={t('Resource not found')} message={t('It may have been removed, or the link is incomplete.')} />;
   }
 
   return (
     <QueryBoundary
       query={resourceQuery}
       loading={
-        <div className="stack">
-          <Skeleton width={260} height={30} />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-7 w-64" />
           <SkeletonSlots />
         </div>
       }
@@ -51,14 +58,8 @@ export function ResourcePage() {
   );
 }
 
-const formatDuration = (minutes: number) => {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ');
-};
-
 function ResourceDay({ resource }: { resource: Resource }) {
-  const resourceId = resource.id;
+  const [mode, changeMode] = useTimeMode();
   const user = useCurrentUser();
   const toast = useToast();
   const now = useNow();
@@ -68,18 +69,28 @@ function ResourceDay({ resource }: { resource: Resource }) {
   const date = params.get('date') ?? today;
 
   const availability = useQuery({
-    queryKey: queryKeys.availability(resourceId, date),
-    queryFn: () => resourcesApi.availability(resourceId, date),
+    queryKey: queryKeys.availability(resource.id, date),
+    queryFn: () => resourcesApi.availability(resource.id, date),
   });
-  useSlotEvents(resourceId);
+  const mine = useQuery({
+    queryKey: ['bookings-on-day', resource.id, date, availability.dataUpdatedAt],
+    queryFn: () =>
+      bookingsApi.listMine({
+        limit: 100,
+        from: DateTime.fromISO(date, { zone: resource.timezone }).startOf('day').toUTC().toISO() ?? undefined,
+      }),
+  });
+  useSlotEvents(resource.id);
 
   const slots = availability.data?.slots;
   const [submitting, setSubmitting] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [shake, setShake] = useState(false);
   const onProblem = useCallback(
-    (problem: RangeProblem) => toast.show(PROBLEM_TEXT[problem], problem === 'taken' ? 'info' : 'error'),
+    (problem: RangeProblem) => toast.show(t(PROBLEM_TEXT[problem]), problem === 'taken' ? 'info' : 'error'),
     [toast],
   );
-  const { range, anchor, pick, extend, clear } = useSlotSelection(slots, {
+  const { range, anchor, pick, extend, select, clear } = useSlotSelection(slots, {
     maxSlots: MAX_SLOTS_PER_BOOKING,
     paused: submitting,
     onProblem,
@@ -87,123 +98,154 @@ function ResourceDay({ resource }: { resource: Resource }) {
 
   useEffect(clear, [date, clear]);
 
+  const own = useMemo(
+    () =>
+      (mine.data?.items ?? [])
+        .filter((b) => b.resourceId === resource.id && b.status === 'ACTIVE')
+        .map(({ startAt, endAt, title }) => ({ startAt, endAt, title })),
+    [mine.data, resource.id],
+  );
+
   const selection = useMemo(() => {
     const first = range && slots?.[range.from];
     const last = range && slots?.[range.to];
     return first && last ? { startAt: first.startAt, endAt: last.endAt } : null;
   }, [slots, range]);
 
-  const shiftDay = (days: number) => setParams({ date: DateTime.fromISO(date).plus({ days }).toISODate() ?? date });
-  const minutes = selection ? (new Date(selection.endAt).getTime() - new Date(selection.startAt).getTime()) / 60_000 : 0;
+  const [openWhenDone, setOpenWhenDone] = useState(false);
+  useEffect(() => {
+    if (openWhenDone && anchor === null && selection && !submitting) {
+      setSheetOpen(true);
+      setOpenWhenDone(false);
+    }
+  }, [openWhenDone, anchor, selection, submitting]);
+
+  const closeSheet = (open: boolean) => {
+    setSheetOpen(open);
+    if (!open && !submitting) clear();
+  };
 
   return (
-    <>
-      <div className="page-header">
-        <div className="resource-card-head">
-          <ResourceTypeIcon type={resource.type} />
-          <div>
-            <h1>{resource.name}</h1>
-            <p className="muted">
-              {RESOURCE_TYPE_LABEL[resource.type]} · up to {resource.capacity} · open{' '}
-              <span className="mono">
-                {resource.workingHours.start}–{resource.workingHours.end}
-              </span>{' '}
-              office time ({resource.timezone})
-            </p>
+    <div className="grid gap-6 lg:grid-cols-[288px_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 glass rounded-lg p-4">
+          <div className="flex items-center gap-2">
+            <ResourceTypeIcon type={resource.type} className="text-accent" />
+            <h1 className="text-lg font-semibold">{resource.name}</h1>
+          </div>
+          <p className="text-fg-muted">{t(RESOURCE_TYPE_LABEL[resource.type])}</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-fg-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="size-4" strokeWidth={1.75} aria-hidden /> {resource.capacity}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono">
+              <Clock className="size-4" strokeWidth={1.75} aria-hidden /> {resource.workingHours.start}–{resource.workingHours.end}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Globe className="size-4" strokeWidth={1.75} aria-hidden /> {zoneName(resource.timezone)}
+            </span>
+          </div>
+          {!resource.isActive && <Badge tone="danger">{t('Inactive: not bookable')}</Badge>}
+          <p className="text-xs text-(--fg-subtle)">
+            15 min – 4 h · {t('up to')} {BOOKING_RULES.maxHorizonDays} {t('days ahead')}
+          </p>
+        </div>
+        <Calendar value={date} min={today} max={lastDay} today={today} onChange={(iso) => setParams({ date: iso })} />
+      </aside>
+
+      <section className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-medium">{DateTime.fromISO(date).toFormat('cccc d LLLL')}</h2>
+          <div className="flex items-center gap-3">
+            {mode === 'timeline' && <GridLegend />}
+            <ModeSwitch mode={mode} onChange={changeMode} />
           </div>
         </div>
-        {!resource.isActive && <Badge tone="danger">Inactive — not bookable</Badge>}
-      </div>
-
-      <div className="booking-layout">
-        <div className="stack">
-          <div className="day-controls">
-            <Button variant="secondary" aria-label="Previous day" onClick={() => shiftDay(-1)} disabled={date <= today}>
-              ←
-            </Button>
-            <label className="field">
-              <span className="field-label">Date ({resource.timezone})</span>
-              <input
-                type="date"
-                value={date}
-                min={today}
-                max={lastDay}
-                onChange={(e) => e.target.value && setParams({ date: e.target.value })}
-              />
-            </label>
-            <Button variant="secondary" aria-label="Next day" onClick={() => shiftDay(1)} disabled={date >= lastDay}>
-              →
-            </Button>
-            {date !== today && (
-              <Button variant="ghost" onClick={() => setParams({})}>
-                Today
-              </Button>
-            )}
-          </div>
-          <div className="spread">
-            <SlotLegend />
-            <span className="subtle">Times in your zone · {user.timezone}</span>
-          </div>
-          {anchor !== null && (
-            <p className="selection-summary" aria-live="polite">
-              Now pick the end slot — up to 4 hours from the start. Faded slots are out of reach.
-            </p>
-          )}
+        <div className={shake ? 'anim-shake' : undefined} onAnimationEnd={() => setShake(false)}>
           <QueryBoundary
             query={availability}
             loading={<SkeletonSlots />}
             isEmpty={(a) => a.slots.length === 0}
-            empty={<EmptyState title="Closed on this day" message="Pick another date to see free slots." />}
+            empty={<EmptyState title={t('Closed on this day')} message={t('Pick another date to see free slots.')} />}
           >
             {(a) => (
-              <SlotGrid
-                slots={a.slots}
-                timezone={user.timezone}
-                now={now}
-                range={range}
-                anchor={anchor}
-                maxSlots={MAX_SLOTS_PER_BOOKING}
-                onPick={pick}
-                onExtend={extend}
-              />
+              <>
+                {mode === 'quick' && (
+                  <TimePicker
+                    slots={a.slots}
+                    timezone={user.timezone}
+                    now={now}
+                    range={range}
+                    maxSlots={MAX_SLOTS_PER_BOOKING}
+                    onSelect={select}
+                  />
+                )}
+                {mode === 'timeline' && (
+                  <DayGrid
+                    slots={a.slots}
+                    timezone={user.timezone}
+                    now={now}
+                    range={range}
+                    anchor={anchor}
+                    maxSlots={MAX_SLOTS_PER_BOOKING}
+                    own={own}
+                    onPick={(index, byPointer) => {
+                      pick(index);
+                      setOpenWhenDone(Boolean(byPointer));
+                    }}
+                    onBlocked={(index) => {
+                      const free = nextFree(a.slots, index, now);
+                      toast.show(
+                        free >= 0
+                          ? `${t('That time is not available.')} ${t('Next free')}: ${formatTime(a.slots[free]?.startAt ?? '', user.timezone)}`
+                          : t('That time is not available.'),
+                        'info',
+                      );
+                    }}
+                    onExtend={extend}
+                    onSelect={(from, to, byPointer) => {
+                      select(from, to);
+                      setOpenWhenDone(Boolean(byPointer));
+                    }}
+                    onOpen={() => setSheetOpen(true)}
+                    onClear={clear}
+                  />
+                )}
+              </>
             )}
           </QueryBoundary>
         </div>
-
-        {selection && resource.isActive ? (
-          <aside className="card booking-panel stack" aria-label="Your booking">
-            <div className="spread">
-              <div>
-                <p className="field-label">{formatRange(selection.startAt, selection.endAt, user.timezone)}</p>
-                <p className="subtle">{formatDuration(minutes)}</p>
-              </div>
-              <Button size="sm" variant="ghost" onClick={clear}>
-                Clear
-              </Button>
-            </div>
-            <BookingForm
-              resource={resource}
-              user={user}
-              startAt={selection.startAt}
-              endAt={selection.endAt}
-              onPendingChange={setSubmitting}
-              onBooked={clear}
-            />
-          </aside>
-        ) : (
-          <aside className="card booking-panel booking-panel-idle stack" aria-label="Your booking">
-            <h2>Book a time</h2>
-            <p className="muted">
-              {resource.isActive
-                ? `Choose a start slot, then an end slot. Bookings last 15 minutes to 4 hours and can be made up to ${BOOKING_RULES.maxHorizonDays} days ahead.`
-                : 'This resource is inactive, so it cannot be booked.'}
-            </p>
-            <p className="subtle">
-              Your bookings live in <Link to="/bookings">My bookings</Link>.
-            </p>
-          </aside>
+        {selection && resource.isActive && !sheetOpen && (
+          <Button variant="primary" className="sticky bottom-24 z-20 self-start shadow-lg sm:bottom-3" onClick={() => setSheetOpen(true)}>
+            Book {formatRange(selection.startAt, selection.endAt, user.timezone)}
+          </Button>
         )}
-      </div>
-    </>
+      </section>
+
+      <Sheet
+        open={sheetOpen && selection !== null && resource.isActive}
+        onOpenChange={closeSheet}
+        title={`Book ${resource.name}`}
+        description={selection ? formatRange(selection.startAt, selection.endAt, user.timezone) : undefined}
+      >
+        {selection && (
+          <BookingForm
+            resource={resource}
+            user={user}
+            startAt={selection.startAt}
+            endAt={selection.endAt}
+            onPendingChange={setSubmitting}
+            onConflict={() => {
+              setShake(true);
+              setSheetOpen(false);
+            }}
+            onBooked={() => {
+              setSheetOpen(false);
+              clear();
+            }}
+          />
+        )}
+      </Sheet>
+    </div>
   );
 }

@@ -1,16 +1,30 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { BOOKING_RULES } from '@task-manager/shared';
+import { MoreHorizontal, Pencil, XCircle } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../../shared/api/bookings.api';
 import { queryKeys } from '../../shared/api/query-keys';
+import { t } from '../../shared/i18n';
 import { bookingStatus } from '../../shared/lib/labels';
 import { formatRange } from '../../shared/lib/time';
 import { useNow } from '../../shared/lib/useNow';
 import { Badge } from '../../shared/ui/Badge';
-import { Button } from '../../shared/ui/Button';
-import { ConfirmDialog } from '../../shared/ui/Dialog';
+import { Button, linkButton } from '../../shared/ui/Button';
+import { ResourceTypeIcon } from '../../shared/ui/icons';
+import {
+  ConfirmDialog,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Sheet,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Tooltip,
+} from '../../shared/ui/overlay';
 import { EmptyState, ErrorState } from '../../shared/ui/QueryBoundary';
 import { SkeletonRows } from '../../shared/ui/Skeleton';
 import { useCurrentUser } from '../auth';
@@ -18,23 +32,43 @@ import { RescheduleForm } from './RescheduleForm';
 import { type CachedBooking, isPendingBooking, useCancelBooking } from './useBookingMutations';
 
 const PAGE_SIZE = 20;
-
 const FIRST_PAGE: string | undefined = undefined;
+
+type Tab = 'upcoming' | 'past' | 'cancelled';
+
+const TAB_TEXT: Record<Tab, string> = {
+  upcoming: 'No upcoming bookings',
+  past: 'No past bookings',
+  cancelled: 'No cancelled bookings',
+};
+
+function dayHeading(iso: string, timezone: string): string {
+  const day = DateTime.fromISO(iso, { zone: timezone }).startOf('day');
+  const today = DateTime.now().setZone(timezone).startOf('day');
+  const diff = Math.round(day.diff(today, 'days').days);
+  const prefix = diff === 0 ? 'Today · ' : diff === 1 ? 'Tomorrow · ' : '';
+  return `${prefix}${day.toFormat('ccc d LLL')}`;
+}
 
 export function MyBookingsPage() {
   const user = useCurrentUser();
-  const [includePast, setIncludePast] = useState(false);
-  const [reschedulingId, setReschedulingId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('upcoming');
+  const [rescheduling, setRescheduling] = useState<CachedBooking | null>(null);
   const [cancelling, setCancelling] = useState<CachedBooking | null>(null);
   const cancel = useCancelBooking();
-  const fromRef = useRef(new Date().toISOString());
+  const boundary = useRef(new Date().toISOString());
   const now = useNow();
 
   const query = useInfiniteQuery({
-    queryKey: queryKeys.myBookings({ includePast }),
+    queryKey: queryKeys.myBookings({ tab }),
     initialPageParam: FIRST_PAGE,
     queryFn: ({ pageParam }) =>
-      bookingsApi.listMine({ limit: PAGE_SIZE, cursor: pageParam, from: includePast ? undefined : fromRef.current }),
+      bookingsApi.listMine({
+        limit: PAGE_SIZE,
+        cursor: pageParam,
+        status: tab === 'cancelled' ? 'CANCELLED' : 'ACTIVE',
+        ...(tab === 'upcoming' ? { from: boundary.current } : tab === 'past' ? { to: boundary.current } : {}),
+      }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
@@ -49,120 +83,133 @@ export function MyBookingsPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const items: CachedBooking[] = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
+  const groups = useMemo(() => {
+    const map = new Map<string, CachedBooking[]>();
+    for (const booking of items) {
+      const key = dayHeading(booking.startAt, user.timezone);
+      map.set(key, [...(map.get(key) ?? []), booking]);
+    }
+    return [...map.entries()];
+  }, [items, user.timezone]);
 
-  const confirmCancel = () => {
-    if (!cancelling) return;
-    cancel.mutate(cancelling, { onSettled: () => setCancelling(null) });
-  };
+  const confirmCancel = () => cancelling && cancel.mutate(cancelling, { onSettled: () => setCancelling(null) });
 
   return (
     <>
-      <div className="page-header">
-        <div>
-          <h1>My bookings</h1>
-          <p className="muted">Times are shown in {user.timezone}. You can change or cancel a booking until it starts.</p>
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={includePast} onChange={(e) => setIncludePast(e.target.checked)} />
-          Include past and cancelled
-        </label>
-      </div>
+      <h1 className="sr-only">{t('My bookings')}</h1>
 
-      {query.isPending && <SkeletonRows count={4} height={76} />}
+      <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+        <TabsList label={t('Booking status')}>
+          <TabsTrigger value="upcoming">{t('Upcoming')}</TabsTrigger>
+          <TabsTrigger value="past">{t('Past')}</TabsTrigger>
+          <TabsTrigger value="cancelled">{t('Cancelled')}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {query.isPending && <SkeletonRows count={3} height={52} />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {query.isSuccess && items.length === 0 && (
         <EmptyState
-          title={includePast ? 'No bookings yet' : 'Nothing coming up'}
-          message="Find a room, desk or piece of equipment and pick a time."
+          title={t(TAB_TEXT[tab])}
           action={
-            <Link className="btn btn-primary" to="/">
-              Browse resources
-            </Link>
+            tab === 'upcoming' ? (
+              <Link className={linkButton({ variant: 'primary' })} to="/">
+                {t('Browse resources')}
+              </Link>
+            ) : undefined
           }
         />
       )}
 
-      <ul className="booking-list">
-        {items.map((booking) => {
-          const pending = isPendingBooking(booking);
-          const status = bookingStatus(booking, now, pending);
-          const editable = booking.status === 'ACTIVE' && new Date(booking.startAt).getTime() > now && !pending;
-          const withinCutoff = new Date(booking.startAt).getTime() - now < BOOKING_RULES.cancelCutoffMinutes * 60_000;
-          const start = DateTime.fromISO(booking.startAt, { zone: user.timezone });
-          return (
-            <li key={booking.id} className={pending ? 'card booking-item-pending' : 'card'}>
-              <div className="booking-item">
-                <div className="date-tile" aria-hidden="true">
-                  {start.toFormat('LLL')}
-                  <strong>{start.toFormat('d')}</strong>
-                  {start.toFormat('ccc')}
-                </div>
-                <div className="stack-sm">
-                  <div className="row">
-                    <h3>{booking.title}</h3>
-                    <Badge tone={status.tone}>{status.label}</Badge>
+      {groups.map(([heading, bookings]) => (
+        <section key={heading} aria-label={heading}>
+          <h2 className="sticky top-12 z-10 border-b border-line bg-bg py-1.5 text-xs font-medium text-fg-muted">{heading}</h2>
+          <ul className="divide-y divide-line">
+            {bookings.map((booking) => {
+              const pending = isPendingBooking(booking);
+              const status = bookingStatus(booking, now, pending);
+              const editable = booking.status === 'ACTIVE' && new Date(booking.startAt).getTime() > now && !pending;
+              const withinCutoff = new Date(booking.startAt).getTime() - now < BOOKING_RULES.cancelCutoffMinutes * 60_000;
+              return (
+                <li key={booking.id} className={pending ? 'anim-pulse flex items-center gap-4 py-3' : 'flex items-center gap-4 py-3'}>
+                  <span className="w-28 shrink-0 font-mono text-sm tabular-nums">
+                    {formatRange(booking.startAt, booking.endAt, user.timezone).split(', ')[1]}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{booking.title}</p>
+                    <Link to={`/resources/${booking.resourceId}`} className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
+                      <ResourceTypeIcon type="ROOM" className="size-3.5" /> {booking.resourceName}
+                    </Link>
                   </div>
-                  <p className="muted">
-                    <Link to={`/resources/${booking.resourceId}`}>{booking.resourceName}</Link> ·{' '}
-                    <span className="mono">{formatRange(booking.startAt, booking.endAt, user.timezone)}</span>
-                  </p>
-                </div>
-                {editable && (
-                  <div className="row actions">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setReschedulingId(reschedulingId === booking.id ? null : booking.id)}
-                    >
-                      {reschedulingId === booking.id ? 'Close' : 'Reschedule'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger-quiet"
-                      disabled={withinCutoff}
-                      aria-describedby={withinCutoff ? `cutoff-${booking.id}` : undefined}
-                      onClick={() => setCancelling(booking)}
-                    >
-                      Cancel
-                    </Button>
-                    {withinCutoff && (
-                      <span id={`cutoff-${booking.id}`} className="subtle">
-                        Starts in under {BOOKING_RULES.cancelCutoffMinutes} min, so it can no longer be cancelled.
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-              {reschedulingId === booking.id && <RescheduleForm booking={booking} user={user} onDone={() => setReschedulingId(null)} />}
-            </li>
-          );
-        })}
-      </ul>
+                  <Badge tone={status.tone}>{status.label}</Badge>
+                  {editable && (
+                    <Menu>
+                      <MenuTrigger asChild>
+                        <Button variant="icon" aria-label={`Actions for ${booking.title}`}>
+                          <MoreHorizontal aria-hidden />
+                        </Button>
+                      </MenuTrigger>
+                      <MenuContent>
+                        <MenuItem onSelect={() => setRescheduling(booking)}>
+                          <Pencil aria-hidden /> Reschedule
+                        </MenuItem>
+                        {withinCutoff ? (
+                          <Tooltip
+                            label={`Starts in under ${BOOKING_RULES.cancelCutoffMinutes} minutes, so it can no longer be cancelled.`}
+                          >
+                            <div>
+                              <MenuItem disabled className="text-danger">
+                                <XCircle aria-hidden /> Cancel booking
+                              </MenuItem>
+                            </div>
+                          </Tooltip>
+                        ) : (
+                          <MenuItem className="text-danger" onSelect={() => setCancelling(booking)}>
+                            <XCircle aria-hidden /> Cancel booking
+                          </MenuItem>
+                        )}
+                      </MenuContent>
+                    </Menu>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
 
       <div ref={sentinel} />
-      {isFetchingNextPage && <SkeletonRows count={2} height={76} />}
+      {isFetchingNextPage && <SkeletonRows count={3} height={52} />}
       {hasNextPage && !isFetchingNextPage && (
-        <Button variant="secondary" onClick={() => void fetchNextPage()}>
-          Load more
+        <Button className="self-start" onClick={() => void fetchNextPage()}>
+          {t('Load more')}
         </Button>
       )}
 
       <ConfirmDialog
         open={cancelling !== null}
-        title="Cancel this booking?"
-        confirmLabel="Cancel booking"
+        title={t('Cancel this booking?')}
+        confirmLabel={t('Cancel booking')}
         busy={cancel.isPending}
         onConfirm={confirmCancel}
         onCancel={() => setCancelling(null)}
       >
         {cancelling && (
           <>
-            <strong>{cancelling.title}</strong> at {cancelling.resourceName},{' '}
-            {formatRange(cancelling.startAt, cancelling.endAt, user.timezone)}. The slot becomes free for others straight away and this
-            cannot be undone.
+            {cancelling.title} at {cancelling.resourceName}, {formatRange(cancelling.startAt, cancelling.endAt, user.timezone)}. The slot
+            becomes free right away.
           </>
         )}
       </ConfirmDialog>
+
+      <Sheet
+        open={rescheduling !== null}
+        onOpenChange={(open) => !open && setRescheduling(null)}
+        title={t('Reschedule')}
+        description={rescheduling?.resourceName}
+      >
+        {rescheduling && <RescheduleForm booking={rescheduling} user={user} onDone={() => setRescheduling(null)} />}
+      </Sheet>
     </>
   );
 }

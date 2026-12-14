@@ -4,10 +4,12 @@ import { clockToMinutes } from '@task-manager/shared';
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { toApiError } from '../../shared/api/errors';
+import { t } from '../../shared/i18n';
 import { applyServerErrors } from '../../shared/lib/apply-server-errors';
 import { officeTimeHint } from '../../shared/lib/time';
 import { Button } from '../../shared/ui/Button';
-import { Field } from '../../shared/ui/Field';
+import { Field, inputClass } from '../../shared/ui/Field';
+import { useToast } from '../../shared/ui/Toast';
 import { type CreateBookingValues, createBookingSchema } from './booking.schema';
 import { useCreateBooking } from './useBookingMutations';
 
@@ -17,10 +19,11 @@ interface Props {
   startAt: string;
   endAt: string;
   onBooked: () => void;
+  onConflict?: () => void;
   onPendingChange: (pending: boolean) => void;
 }
 
-export function BookingForm({ resource, user, startAt, endAt, onBooked, onPendingChange }: Props) {
+export function BookingForm({ resource, user, startAt, endAt, onBooked, onConflict, onPendingChange }: Props) {
   const schema = useMemo(
     () =>
       createBookingSchema({
@@ -57,34 +60,29 @@ export function BookingForm({ resource, user, startAt, endAt, onBooked, onPendin
           const apiError = toApiError(error);
           // A network failure may have reached the server: keep the key so a retry cannot double-book.
           if (!apiError.isNetworkError) attemptKey.current = crypto.randomUUID();
-          applyServerErrors(apiError, form.setError);
+          if (apiError.code === 'BOOKING_OVERLAP') onConflict?.();
+          if (!applyServerErrors(apiError, form.setError) || apiError.code === 'BOOKING_OVERLAP') toast.show(apiError.message, 'error');
         },
       },
     );
   });
 
+  const toast = useToast();
   const hint = officeTimeHint(startAt, endAt, user.timezone, resource.timezone);
   const errors = form.formState.errors;
-  const serverMessage = mutation.error ? toApiError(mutation.error) : null;
+  const rangeError = errors.startAt?.message ?? errors.endAt?.message;
+  useEffect(() => {
+    if (rangeError) toast.show(rangeError, 'error');
+  }, [rangeError, toast]);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="stack">
-      {hint && <p className="subtle">{hint}</p>}
-      <Field label="What is it for?" error={errors.title?.message}>
-        <input type="text" placeholder="e.g. Sprint planning" {...form.register('title')} />
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {hint && <p className="text-xs text-(--fg-subtle)">{hint}</p>}
+      <Field label={t('Title')} error={errors.title?.message}>
+        <input type="text" className={inputClass} {...form.register('title')} />
       </Field>
-      {(errors.startAt || errors.endAt) && (
-        <p role="alert" className="form-error">
-          {errors.startAt?.message ?? errors.endAt?.message}
-        </p>
-      )}
-      {serverMessage && serverMessage.details.length === 0 && (
-        <p role="alert" className="form-error">
-          {serverMessage.message}
-        </p>
-      )}
       <Button type="submit" variant="primary" disabled={mutation.isPending}>
-        {mutation.isPending ? 'Booking…' : `Book ${resource.name}`}
+        {mutation.isPending ? t('Booking…') : t('Confirm booking')}
       </Button>
     </form>
   );

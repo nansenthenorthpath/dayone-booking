@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Button, linkButton } from './Button';
 
 interface State {
   error: Error | null;
@@ -14,15 +15,15 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main className="auth-layout">
-        <section role="alert" className="status-page">
-          <h1>The page stopped working</h1>
-          <p className="muted">Reload to try again. Your bookings are safe on the server.</p>
-          <div className="form-actions">
-            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+      <main className="grid min-h-screen place-items-center">
+        <section role="alert" className="flex max-w-md flex-col items-start gap-3 px-4">
+          <h1 className="text-xl font-semibold">The page stopped working</h1>
+          <p className="text-fg-muted">Reload to try again. Your bookings are safe on the server.</p>
+          <div className="flex gap-2">
+            <Button variant="primary" onClick={() => window.location.reload()}>
               Reload
-            </button>
-            <a className="btn btn-secondary" href="/">
+            </Button>
+            <a className={linkButton()} href="/">
               Back to resources
             </a>
           </div>

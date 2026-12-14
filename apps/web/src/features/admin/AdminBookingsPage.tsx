@@ -5,11 +5,12 @@ import { bookingsApi } from '../../shared/api/bookings.api';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
 import { bookingStatus } from '../../shared/lib/labels';
-import { formatRange } from '../../shared/lib/time';
+import { formatRange, zoneName } from '../../shared/lib/time';
 import { oneOf } from '../../shared/lib/url-params';
 import { useNow } from '../../shared/lib/useNow';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { inputClass } from '../../shared/ui/Field';
 import { EmptyState, ErrorState } from '../../shared/ui/QueryBoundary';
 import { SkeletonRows } from '../../shared/ui/Skeleton';
 import { Table } from '../../shared/ui/Table';
@@ -57,10 +58,10 @@ export function AdminBookingsPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1>All bookings</h1>
-          <p className="muted">Every booking across resources, newest start first. Times in {user.timezone}.</p>
+          <h1 className="text-xl font-semibold">Bookings</h1>
+          <p className="text-fg-muted">Every booking across resources, newest start first. Times in {zoneName(user.timezone)}.</p>
         </div>
         {[...params.keys()].length > 0 && (
           <Button variant="ghost" onClick={() => setParams({})}>
@@ -68,8 +69,13 @@ export function AdminBookingsPage() {
           </Button>
         )}
       </div>
-      <div className="toolbar">
-        <select aria-label="Resource" value={filters.resourceId ?? ''} onChange={(e) => setFilter('resourceId', e.target.value)}>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          className={inputClass + ' !w-auto'}
+          aria-label="Resource"
+          value={filters.resourceId ?? ''}
+          onChange={(e) => setFilter('resourceId', e.target.value)}
+        >
           <option value="">All resources</option>
           {resources.data?.map((r) => (
             <option key={r.id} value={r.id}>
@@ -78,12 +84,18 @@ export function AdminBookingsPage() {
           ))}
         </select>
         <input
+          className={inputClass + ' !w-44'}
           placeholder="User ID"
           aria-label="User ID"
           value={filters.userId ?? ''}
           onChange={(e) => setFilter('userId', e.target.value.trim())}
         />
-        <select aria-label="Status" value={filters.status ?? ''} onChange={(e) => setFilter('status', e.target.value)}>
+        <select
+          className={inputClass + ' !w-auto'}
+          aria-label="Status"
+          value={filters.status ?? ''}
+          onChange={(e) => setFilter('status', e.target.value)}
+        >
           <option value="">Any status</option>
           {BOOKING_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -91,8 +103,20 @@ export function AdminBookingsPage() {
             </option>
           ))}
         </select>
-        <input type="date" aria-label="From" value={filters.from ?? ''} onChange={(e) => setFilter('from', e.target.value)} />
-        <input type="date" aria-label="To" value={filters.to ?? ''} onChange={(e) => setFilter('to', e.target.value)} />
+        <input
+          className={inputClass + ' !w-auto'}
+          type="date"
+          aria-label="From"
+          value={filters.from ?? ''}
+          onChange={(e) => setFilter('from', e.target.value)}
+        />
+        <input
+          className={inputClass + ' !w-auto'}
+          type="date"
+          aria-label="To"
+          value={filters.to ?? ''}
+          onChange={(e) => setFilter('to', e.target.value)}
+        />
       </div>
 
       {query.isPending && <SkeletonRows count={8} height={40} />}
@@ -112,7 +136,7 @@ export function AdminBookingsPage() {
           <tbody>
             {items.map((b) => (
               <tr key={b.id}>
-                <td className="mono">{formatRange(b.startAt, b.endAt, user.timezone)}</td>
+                <td className="font-mono text-xs">{formatRange(b.startAt, b.endAt, user.timezone)}</td>
                 <td>{b.resourceName}</td>
                 <td>{b.userEmail}</td>
                 <td>{b.title}</td>
@@ -125,7 +149,7 @@ export function AdminBookingsPage() {
         </Table>
       )}
       {query.hasNextPage && (
-        <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+        <Button className="self-start" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
           {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
         </Button>
       )}
