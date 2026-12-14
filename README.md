@@ -217,7 +217,26 @@ Reproduce: `docker compose exec db psql -U booking -d booking`.
 - Booking creation/cancellation are optimistic with rollback; on `409 BOOKING_OVERLAP` the caches are restored, a toast says the slot was just taken and the grid is refetched. `Idempotency-Key` is generated once per submit attempt and kept when the failure was a network error.
 - The slot grid updates live through Server-Sent Events (`GET /resources/:id/events`). `@microsoft/fetch-event-source` is used because the native `EventSource` cannot send the `Authorization` header.
 - Resource filters (type, search with 300 ms debounce) live in the URL.
+- Design tokens live in `shared/ui/tokens.css` and follow the system light/dark preference; primitives (`Button`, `Badge`, `Field`, `ConfirmDialog`, `Skeleton`, `Table`) live next to them.
+- The slot grid is keyboard-operable: arrows move, Home/End jump within an hour, Enter picks the start and the end, Shift+arrows extend the selection.
+- Sign-in and registration are separate routes (`/login`, `/register`) and both keep the `redirect` parameter.
 - UI language is English.
+
+## Screenshots
+
+Captured from `docker compose up` at 1280×820 and 390×844 (`docs/screenshots/`). "Before" is the state at the start of the design review, "after" is the current UI.
+
+| Screen             | Before                                               | After                                               |
+| ------------------ | ---------------------------------------------------- | --------------------------------------------------- |
+| Sign in            | ![](docs/screenshots/before-login.png)               | ![](docs/screenshots/after-login.png)               |
+| Resources          | ![](docs/screenshots/before-resources.png)           | ![](docs/screenshots/after-resources.png)           |
+| Booking a slot     | ![](docs/screenshots/before-resource-day.png)        | ![](docs/screenshots/after-resource-day.png)        |
+| My bookings        | ![](docs/screenshots/before-my-bookings.png)         | ![](docs/screenshots/after-my-bookings.png)         |
+| Utilization report | ![](docs/screenshots/before-report.png)              | ![](docs/screenshots/after-report.png)              |
+| Resources, phone   | ![](docs/screenshots/before-mobile-resources.png)    | ![](docs/screenshots/after-mobile-resources.png)    |
+| Booking, phone     | ![](docs/screenshots/before-mobile-resource-day.png) | ![](docs/screenshots/after-mobile-resource-day.png) |
+
+Dark scheme: [booking a slot](docs/screenshots/after-dark-resource-day.png), [cancel confirmation](docs/screenshots/after-cancel-dialog.png).
 
 ## Trade-offs and limitations
 
