@@ -8,6 +8,7 @@
 
 body {
   margin: 0;
+  accent-color: var(--accent);
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: var(--leading-normal);
@@ -224,7 +225,7 @@ a {
   font-size: var(--text-sm);
 }
 
-.menu-toggle {
+.btn.menu-toggle {
   display: none;
 }
 
@@ -260,7 +261,7 @@ a {
     display: none;
   }
 
-  .menu-toggle {
+  .btn.menu-toggle {
     display: inline-flex;
     margin-left: auto;
   }
@@ -430,7 +431,7 @@ a {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
 }
 
 .toolbar .search {
@@ -699,6 +700,9 @@ a {
 
 .table .num {
   text-align: right;
+}
+
+.table td.num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -808,6 +812,10 @@ mark {
     grid-template-columns: 1fr;
   }
 
+  .booking-layout:has(.booking-panel:not(.booking-panel-idle)) {
+    padding-bottom: 300px;
+  }
+
   .booking-panel {
     position: fixed;
     left: 0;
@@ -902,6 +910,7 @@ mark {
 
 .slot {
   position: relative;
+  width: 100%;
   min-height: 40px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
@@ -1052,6 +1061,7 @@ mark {
 }
 
 .preset-group button {
+  min-height: 36px;
   border: 0;
   border-right: 1px solid var(--border-strong);
   background: var(--surface-raised);
