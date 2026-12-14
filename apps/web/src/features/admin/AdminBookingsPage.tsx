@@ -4,9 +4,15 @@ import { useSearchParams } from 'react-router-dom';
 import { bookingsApi } from '../../shared/api/bookings.api';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
+import { bookingStatus } from '../../shared/lib/labels';
 import { formatRange } from '../../shared/lib/time';
 import { oneOf } from '../../shared/lib/url-params';
-import { EmptyState, ErrorState, Loading } from '../../shared/ui/QueryBoundary';
+import { useNow } from '../../shared/lib/useNow';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
+import { EmptyState, ErrorState } from '../../shared/ui/QueryBoundary';
+import { SkeletonRows } from '../../shared/ui/Skeleton';
+import { Table } from '../../shared/ui/Table';
 import { useCurrentUser } from '../auth';
 
 const PAGE_SIZE = 25;
@@ -17,6 +23,7 @@ const FIRST_PAGE: string | undefined = undefined;
 
 export function AdminBookingsPage() {
   const user = useCurrentUser();
+  const now = useNow();
   const [params, setParams] = useSearchParams();
   const filters = {
     resourceId: params.get('resourceId') ?? undefined,
@@ -49,9 +56,19 @@ export function AdminBookingsPage() {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <section>
-      <h1>All bookings</h1>
-      <div className="filters">
+    <>
+      <div className="page-header">
+        <div>
+          <h1>All bookings</h1>
+          <p className="muted">Every booking across resources, newest start first. Times in {user.timezone}.</p>
+        </div>
+        {[...params.keys()].length > 0 && (
+          <Button variant="ghost" onClick={() => setParams({})}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+      <div className="toolbar">
         <select aria-label="Resource" value={filters.resourceId ?? ''} onChange={(e) => setFilter('resourceId', e.target.value)}>
           <option value="">All resources</option>
           {resources.data?.map((r) => (
@@ -69,21 +86,23 @@ export function AdminBookingsPage() {
         <select aria-label="Status" value={filters.status ?? ''} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">Any status</option>
           {BOOKING_STATUSES.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>
+              {s === 'ACTIVE' ? 'Active' : 'Cancelled'}
+            </option>
           ))}
         </select>
         <input type="date" aria-label="From" value={filters.from ?? ''} onChange={(e) => setFilter('from', e.target.value)} />
         <input type="date" aria-label="To" value={filters.to ?? ''} onChange={(e) => setFilter('to', e.target.value)} />
       </div>
 
-      {query.isPending && <Loading />}
+      {query.isPending && <SkeletonRows count={8} height={40} />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
-      {query.isSuccess && items.length === 0 && <EmptyState message="No bookings match the filters." />}
+      {query.isSuccess && items.length === 0 && <EmptyState title="No bookings match" message="Widen the dates or clear a filter." />}
       {items.length > 0 && (
-        <table>
+        <Table label="Bookings">
           <thead>
             <tr>
-              <th>When ({user.timezone})</th>
+              <th>When</th>
               <th>Resource</th>
               <th>User</th>
               <th>Title</th>
@@ -93,21 +112,23 @@ export function AdminBookingsPage() {
           <tbody>
             {items.map((b) => (
               <tr key={b.id}>
-                <td>{formatRange(b.startAt, b.endAt, user.timezone)}</td>
+                <td className="mono">{formatRange(b.startAt, b.endAt, user.timezone)}</td>
                 <td>{b.resourceName}</td>
                 <td>{b.userEmail}</td>
                 <td>{b.title}</td>
-                <td>{b.status}</td>
+                <td>
+                  <Badge tone={bookingStatus(b, now).tone}>{bookingStatus(b, now).label}</Badge>
+                </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
       {query.hasNextPage && (
-        <button disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+        <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
           {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
-        </button>
+        </Button>
       )}
-    </section>
+    </>
   );
 }
