@@ -7,7 +7,6 @@ import { refreshSession } from '../auth/session';
 
 class FatalStreamError extends Error {}
 
-/** Live updates: refetch the slot grid whenever someone else books / cancels / moves a booking of this resource. */
 export function useSlotEvents(resourceId: string | undefined): void {
   const queryClient = useQueryClient();
 

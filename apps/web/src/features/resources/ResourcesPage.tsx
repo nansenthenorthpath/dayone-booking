@@ -10,7 +10,6 @@ import { oneOf } from '../../lib/url-params';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** Filters live in the URL so they survive a page refresh and can be shared. */
 export function ResourcesPage() {
   const [params, setParams] = useSearchParams();
   const type = oneOf(params.get('type'), RESOURCE_TYPES);

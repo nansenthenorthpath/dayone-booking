@@ -19,7 +19,6 @@ function isOverlap(error: Error): boolean {
   return error.message.includes(OVERLAP_CONSTRAINT);
 }
 
-/** Translates database constraint violations into API errors; returns null for anything else. */
 export function mapDatabaseError(error: unknown): AppException | null {
   if (error instanceof Prisma.PrismaClientKnownRequestError || error instanceof Prisma.PrismaClientUnknownRequestError) {
     const sqlState = extractSqlState(error);

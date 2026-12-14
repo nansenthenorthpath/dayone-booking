@@ -39,7 +39,6 @@ export class AuditService {
     private readonly clock: Clock,
   ) {}
 
-  /** Must be called with the transaction client of the change it describes. */
   async record(tx: Tx, entry: AuditEntry): Promise<void> {
     await tx.auditLog.create({
       data: {

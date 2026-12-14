@@ -26,7 +26,6 @@ interface Props<T> {
   children: (data: T) => ReactNode;
 }
 
-/** Renders the loading / error / empty states every screen needs, then the content. */
 export function QueryBoundary<T>({ query, isEmpty, emptyMessage = 'Nothing here yet.', children }: Props<T>) {
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;

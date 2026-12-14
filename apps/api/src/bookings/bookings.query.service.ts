@@ -32,7 +32,6 @@ interface BookingRow {
 export class BookingsQueryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Keyset pagination over (start_at, id); never OFFSET. */
   async list(filter: BookingListFilter): Promise<Page<BookingDto>> {
     const conditions: Prisma.Sql[] = [];
     if (filter.userId) conditions.push(Prisma.sql`b.user_id = ${filter.userId}::uuid`);

@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run build:shared && npm run prisma:generate && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web && tsc --noEmit -p packages/shared",
     "pretest": "npm run build:shared && npm run prisma:generate",
-    "test": "npm run test -ws --if-present",
+    "test": "npm run test --workspaces --if-present",
     "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e -w @task-manager/api"
   },
   "devDependencies": {

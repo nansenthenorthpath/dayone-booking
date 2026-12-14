@@ -24,7 +24,6 @@ export function decodeCursor(cursor: string): { at: Date; id: string } {
   }
 }
 
-/** Builds a page from `limit + 1` fetched rows, deriving the cursor from the last returned row. */
 export function toPage<T>(rows: T[], limit: number, keyOf: (row: T) => { at: Date; id: string }): Page<T> {
   const hasMore = rows.length > limit;
   const items = hasMore ? rows.slice(0, limit) : rows;

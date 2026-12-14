@@ -9,7 +9,6 @@ declare module 'axios' {
 export interface HttpClientOptions {
   baseURL: string;
   getToken: () => string | null;
-  /** Obtains a fresh access token (e.g. via the refresh cookie). Called at most once per burst of 401s. */
   refreshToken: () => Promise<string>;
   onAuthFailure: () => void;
 }
