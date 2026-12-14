@@ -116,22 +116,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/audit': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['AuditController_list'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/resources': {
     parameters: {
       query?: never;
@@ -260,6 +244,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/audit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AuditController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/reports/utilization': {
     parameters: {
       query?: never;
@@ -301,22 +301,6 @@ export interface components {
     LoginDto: {
       email: string;
       password: string;
-    };
-    AuditLogDto: {
-      actorId: string | null;
-      payload: {
-        [key: string]: unknown;
-      };
-      id: string;
-      action: string;
-      entity: string;
-      entityId: string;
-      /** Format: date-time */
-      createdAt: string;
-    };
-    AuditPageDto: {
-      items: components['schemas']['AuditLogDto'][];
-      nextCursor: string | null;
     };
     WorkingHoursDto: {
       /** @example 08:00 */
@@ -414,6 +398,22 @@ export interface components {
       endAt?: string;
       resourceId?: string;
       title?: string;
+    };
+    AuditLogDto: {
+      actorId: string | null;
+      payload: {
+        [key: string]: unknown;
+      };
+      id: string;
+      action: string;
+      entity: string;
+      entityId: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    AuditPageDto: {
+      items: components['schemas']['AuditLogDto'][];
+      nextCursor: string | null;
     };
     UtilizationRowDto: {
       /** @enum {string} */
@@ -566,28 +566,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['UserDto'];
-        };
-      };
-    };
-  };
-  AuditController_list: {
-    parameters: {
-      query: {
-        cursor?: string;
-        limit: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AuditPageDto'];
         };
       };
     };
@@ -854,6 +832,28 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['BookingDto'];
+        };
+      };
+    };
+  };
+  AuditController_list: {
+    parameters: {
+      query: {
+        cursor?: string;
+        limit: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuditPageDto'];
         };
       };
     };

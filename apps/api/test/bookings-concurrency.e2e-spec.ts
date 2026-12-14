@@ -102,6 +102,18 @@ describe('Booking concurrency (e2e)', () => {
       }
       expect(await ctx.prisma.booking.count()).toBe(1);
       expect(await ctx.prisma.idempotencyKey.count()).toBe(1);
+      expect(responses.filter((res) => res.headers['idempotent-replayed'] === 'true')).toHaveLength(5);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      expect(again.body).toEqual(responses[0]?.body);
+    });
+
+    it('rejects an empty or oversized key before touching the database', async () => {
+      const resource = await createResource(ctx, admin);
+      const user = await registerUser(ctx);
+      const payload = bookingPayload(resource.id, futureInstant(2));
+      const res = await post(user, payload, { 'Idempotency-Key': 'k'.repeat(256) }).expect(400);
+      expect(res.body.code).toBe('VALIDATION_FAILED');
+      expect(await ctx.prisma.booking.count()).toBe(0);
     });
 
     it('rejects the same key with a different payload', async () => {
