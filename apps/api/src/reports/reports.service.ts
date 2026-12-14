@@ -22,10 +22,7 @@ interface UtilizationRow {
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Per resource: bookings overlapping [from, to), booked hours clipped to the period,
-   * working hours available inside the period (per office-local day, DST-aware) and rank within the type.
-   */
+  // Available hours are summed per office-local day so DST days count 23 or 25 hours.
   async utilization(from: Date, to: Date): Promise<UtilizationRowDto[]> {
     if (to <= from) throw AppException.badRequest('VALIDATION_FAILED', '"to" must be after "from"');
     if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * DAY_MS) {

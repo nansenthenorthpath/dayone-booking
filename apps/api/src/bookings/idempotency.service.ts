@@ -26,6 +26,7 @@ export class IdempotencyService {
     if (stored.requestHash !== requestHash) {
       throw AppException.unprocessable('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was already used with a different request');
     }
+    // The body was written by store() from the same response type.
     return stored.responseBody as T;
   }
 

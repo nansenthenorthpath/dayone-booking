@@ -18,10 +18,7 @@ export const notifyAuthFailure = (): void => {
 const bare = axios.create({ baseURL: '/api', withCredentials: true });
 let inFlight: Promise<AuthResponse> | null = null;
 
-/**
- * Exchanges the httpOnly refresh cookie for a new access token. Calls are coalesced, so React
- * StrictMode's double effects or parallel 401s never spend the same (rotating) token twice.
- */
+// Coalesced: a rotating refresh token must never be spent twice by StrictMode effects or parallel 401s.
 export function refreshSession(): Promise<AuthResponse> {
   inFlight ??= bare
     .post<AuthResponse>('/auth/refresh')
