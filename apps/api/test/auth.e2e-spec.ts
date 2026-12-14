@@ -1,3 +1,4 @@
+import * as bcrypt from 'bcryptjs';
 import { createTestApp, extractRefreshCookie, PASSWORD, registerUser, resetDatabase, TestContext } from './support/test-app';
 
 describe('Auth (e2e)', () => {
@@ -48,6 +49,19 @@ describe('Auth (e2e)', () => {
     await ctx.http().post('/api/auth/login').send({ email: 'login@example.com', password: PASSWORD }).expect(200);
     const bad = await ctx.http().post('/api/auth/login').send({ email: 'login@example.com', password: 'Wrong-pass1' }).expect(401);
     expect(bad.body.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('stores argon2id hashes and upgrades a legacy bcrypt hash on the next login', async () => {
+    const session = await registerUser(ctx);
+    const created = await ctx.prisma.user.findUniqueOrThrow({ where: { id: session.userId } });
+    expect(created.passwordHash.startsWith('$argon2id$')).toBe(true);
+
+    await ctx.prisma.user.update({ where: { id: session.userId }, data: { passwordHash: await bcrypt.hash(PASSWORD, 4) } });
+    await ctx.http().post('/api/auth/login').send({ email: created.email, password: PASSWORD }).expect(200);
+
+    const upgraded = await ctx.prisma.user.findUniqueOrThrow({ where: { id: session.userId } });
+    expect(upgraded.passwordHash.startsWith('$argon2id$')).toBe(true);
+    await ctx.http().post('/api/auth/login').send({ email: created.email, password: PASSWORD }).expect(200);
   });
 
   it('protects endpoints without an access token', async () => {

@@ -6,6 +6,7 @@ import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { LoginThrottlerGuard } from './login-throttler.guard';
+import { PasswordHasher } from './password-hasher';
 import { RefreshTokenService } from './refresh-token.service';
 
 @Module({
@@ -32,6 +33,6 @@ import { RefreshTokenService } from './refresh-token.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, RefreshTokenService, LoginThrottlerGuard],
+  providers: [AuthService, RefreshTokenService, PasswordHasher, LoginThrottlerGuard],
 })
 export class AuthModule {}

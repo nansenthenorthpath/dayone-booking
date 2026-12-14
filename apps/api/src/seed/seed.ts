@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient, ResourceType } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
+import { PasswordHasher } from '../auth/password-hasher';
 
 export const SEED_ADMIN = { email: 'admin@example.com', password: 'Admin123!' };
 export const SEED_USER_PASSWORD = 'Password123!';
@@ -19,8 +19,9 @@ const RESOURCES: { name: string; type: ResourceType; capacity: number }[] = [
 const logger = new Logger('Seed');
 
 async function seed(prisma: Prisma.TransactionClient): Promise<void> {
-  const adminHash = await bcrypt.hash(SEED_ADMIN.password, 10);
-  const userHash = await bcrypt.hash(SEED_USER_PASSWORD, 10);
+  const passwords = new PasswordHasher();
+  const adminHash = await passwords.hash(SEED_ADMIN.password);
+  const userHash = await passwords.hash(SEED_USER_PASSWORD);
 
   await prisma.user.create({ data: { email: SEED_ADMIN.email, passwordHash: adminHash, role: 'ADMIN', timezone: 'Europe/Kyiv' } });
   await prisma.user.createMany({
