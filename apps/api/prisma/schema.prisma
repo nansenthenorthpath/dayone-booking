@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ResourceType {
+  ROOM
+  DESK
+  EQUIPMENT
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  timezone     String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  bookings        Booking[]
+  refreshTokens   RefreshToken[]
+  idempotencyKeys IdempotencyKey[]
+
+  @@map("users")
+}
+
+model Resource {
+  id                String       @id @default(uuid()) @db.Uuid
+  name              String
+  type              ResourceType
+  capacity          Int
+  isActive          Boolean      @default(true) @map("is_active")
+  timezone          String
+  workStartMinute   Int          @map("work_start_minute") @db.SmallInt
+  workEndMinute     Int          @map("work_end_minute") @db.SmallInt
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  bookings Booking[]
+
+  @@index([type, name])
+  @@map("resources")
+}
+
+model Booking {
+  id         String        @id @default(uuid()) @db.Uuid
+  resourceId String        @map("resource_id") @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  startAt    DateTime      @map("start_at") @db.Timestamptz
+  endAt      DateTime      @map("end_at") @db.Timestamptz
+  status     BookingStatus @default(ACTIVE)
+  title      String
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, startAt, id])
+  @@index([resourceId, startAt])
+  @@map("bookings")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String   @map("entity_id")
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  key          String
+  requestHash  String   @map("request_hash")
+  statusCode   Int      @map("status_code")
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@map("idempotency_keys")
+}
