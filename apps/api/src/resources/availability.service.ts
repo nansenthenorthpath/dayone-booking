@@ -1,18 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { BOOKING_RULES, MINUTE_MS, daySlotStarts } from '@task-manager/shared';
+import { BookingRepository } from '../bookings/booking.repository';
 import { Clock } from '../infrastructure/clock/clock';
-import { PrismaService } from '../infrastructure/database/prisma.service';
 import { AvailabilityDto } from './dto/resource.dto';
 import { toResourceDto } from './resource.presenter';
 import { ResourcesService } from './resources.service';
 
 const STEP_MS = BOOKING_RULES.stepMinutes * MINUTE_MS;
-const MAX_BOOKING_MS = BOOKING_RULES.maxDurationMinutes * MINUTE_MS;
 
 @Injectable()
 export class AvailabilityService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly bookings: BookingRepository,
     private readonly resources: ResourcesService,
     private readonly clock: Clock,
   ) {}
@@ -27,19 +26,7 @@ export class AvailabilityService {
     const last = starts.at(-1);
 
     const booked =
-      first && last
-        ? await this.prisma.booking.findMany({
-            where: {
-              resourceId,
-              status: 'ACTIVE',
-              // The lower start bound is redundant for correctness (no booking lasts longer than the maximum)
-              // but lets PostgreSQL do a tight range scan on (resource_id, start_at) instead of reading the resource's history.
-              startAt: { gt: new Date(first.getTime() - MAX_BOOKING_MS), lt: new Date(last.getTime() + STEP_MS) },
-              endAt: { gt: first },
-            },
-            select: { startAt: true, endAt: true },
-          })
-        : [];
+      first && last ? await this.bookings.activeOverlapping(resourceId, { startAt: first, endAt: new Date(last.getTime() + STEP_MS) }) : [];
 
     const slots = starts.map((start) => {
       const end = new Date(start.getTime() + STEP_MS);

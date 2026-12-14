@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Resource } from '@prisma/client';
-import { AuditService } from '../audit/audit.service';
+import { BookingRepository } from '../bookings/booking.repository';
 import { AuthUser } from '../common/decorators/auth.decorators';
 import { AppException } from '../common/errors/app.exception';
 import { SlotEventsService } from '../events/slot-events.service';
 import { Clock } from '../infrastructure/clock/clock';
 import { PrismaService } from '../infrastructure/database/prisma.service';
 import { lockResourceForUpdate } from '../infrastructure/database/row-locks';
+import { TransactionRunner } from '../infrastructure/database/transaction-runner';
 import { CreateResourceDto, ListResourcesQueryDto, UpdateResourceDto } from './dto/resource.dto';
 import { ResourcePolicy } from './resource.policy';
 import { parseWorkingHours } from './working-hours';
@@ -15,7 +16,8 @@ import { parseWorkingHours } from './working-hours';
 export class ResourcesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
+    private readonly transactions: TransactionRunner,
+    private readonly bookings: BookingRepository,
     private readonly events: SlotEventsService,
     private readonly clock: Clock,
     private readonly policy: ResourcePolicy,
@@ -38,17 +40,11 @@ export class ResourcesService {
 
   async create(actor: AuthUser, dto: CreateResourceDto): Promise<Resource> {
     const hours = parseWorkingHours(dto.workingHours);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transactions.run(async ({ tx, audit }) => {
       const resource = await tx.resource.create({
         data: { name: dto.name, type: dto.type, capacity: dto.capacity, timezone: dto.timezone, ...hours },
       });
-      await this.audit.record(tx, {
-        actorId: actor.id,
-        action: 'RESOURCE_CREATED',
-        entity: 'Resource',
-        entityId: resource.id,
-        payload: { name: resource.name },
-      });
+      await audit({ type: 'RESOURCE_CREATED', actorId: actor.id, resourceId: resource.id, name: resource.name });
       return resource;
     });
   }
@@ -56,7 +52,7 @@ export class ResourcesService {
   async update(actor: AuthUser, id: string, dto: UpdateResourceDto): Promise<Resource> {
     const hours = dto.workingHours ? parseWorkingHours(dto.workingHours) : {};
 
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const updated = await this.transactions.run(async ({ tx, audit }) => {
       await lockResourceForUpdate(tx, id);
       const current = await tx.resource.findUnique({ where: { id } });
       if (!current) throw AppException.notFound('Resource not found');
@@ -73,40 +69,27 @@ export class ResourcesService {
         },
       });
 
-      const deactivated = current.isActive && dto.isActive === false;
-      const cancelledIds = deactivated ? await this.cancelFutureBookings(tx, actor, id) : [];
-      await this.audit.record(tx, {
-        actorId: actor.id,
-        action: deactivated ? 'RESOURCE_DEACTIVATED' : 'RESOURCE_UPDATED',
-        entity: 'Resource',
-        entityId: id,
-        payload: { changes: JSON.parse(JSON.stringify(dto)), cancelledBookingIds: cancelledIds },
-      });
+      const changes = {
+        name: dto.name,
+        type: dto.type,
+        capacity: dto.capacity,
+        timezone: dto.timezone,
+        isActive: dto.isActive,
+        workingHours: dto.workingHours && { start: dto.workingHours.start, end: dto.workingHours.end },
+      };
+      if (current.isActive && dto.isActive === false) {
+        const cancelledBookingIds = await this.bookings.cancelUpcomingForResource(tx, id, this.clock.now());
+        for (const bookingId of cancelledBookingIds) {
+          await audit({ type: 'BOOKING_CANCELLED', actorId: actor.id, bookingId, reason: 'RESOURCE_DEACTIVATED' });
+        }
+        await audit({ type: 'RESOURCE_DEACTIVATED', actorId: actor.id, resourceId: id, changes, cancelledBookingIds });
+      } else {
+        await audit({ type: 'RESOURCE_UPDATED', actorId: actor.id, resourceId: id, changes });
+      }
       return resource;
     });
 
     this.events.publish(id);
     return updated;
-  }
-
-  private async cancelFutureBookings(tx: Prisma.TransactionClient, actor: AuthUser, resourceId: string): Promise<string[]> {
-    const future = await tx.booking.findMany({
-      where: { resourceId, status: 'ACTIVE', startAt: { gt: this.clock.now() } },
-      select: { id: true },
-    });
-    const ids = future.map((b) => b.id);
-    if (ids.length === 0) return ids;
-
-    await tx.booking.updateMany({ where: { id: { in: ids } }, data: { status: 'CANCELLED' } });
-    for (const bookingId of ids) {
-      await this.audit.record(tx, {
-        actorId: actor.id,
-        action: 'BOOKING_CANCELLED',
-        entity: 'Booking',
-        entityId: bookingId,
-        payload: { reason: 'RESOURCE_DEACTIVATED' },
-      });
-    }
-    return ids;
   }
 }

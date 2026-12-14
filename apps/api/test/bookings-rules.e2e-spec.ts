@@ -108,6 +108,23 @@ describe('Booking rules (e2e)', () => {
   });
 
   describe('rescheduling', () => {
+    it('keeps one consistent result when the same booking is moved to several resources at once', async () => {
+      const origin = await createResource(ctx, admin);
+      const targets = await Promise.all(Array.from({ length: 6 }, () => createResource(ctx, admin)));
+      const booking = (await create(user, bookingPayload(origin.id, futureInstant(2))).expect(201)).body;
+
+      const responses = await Promise.all(
+        targets.map((target) => ctx.http().patch(`/api/bookings/${booking.id}`).set(auth(user)).send({ resourceId: target.id })),
+      );
+      const moved = responses.filter((r) => r.status === 200);
+      expect(responses.every((r) => r.status === 200 || (r.status === 409 && r.body.code === 'CONFLICT'))).toBe(true);
+      expect(moved.length).toBeGreaterThan(0);
+
+      const final = await ctx.prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      expect(targets.map((t) => t.id)).toContain(final.resourceId);
+      expect(await ctx.prisma.auditLog.count({ where: { action: 'BOOKING_RESCHEDULED', entityId: booking.id } })).toBe(moved.length);
+    });
+
     it('moves a booking to another time and writes an audit entry', async () => {
       const resource = await createResource(ctx, admin);
       const booking = (await create(user, bookingPayload(resource.id, futureInstant(2))).expect(201)).body;
