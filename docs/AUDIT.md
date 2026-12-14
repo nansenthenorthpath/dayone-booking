@@ -2,7 +2,7 @@
 
 Self-audit against `02-audit-prompt_1.md`, run at commit `25d55ee`. It was written by the author of the code, so treat the scores as a checklist rather than an independent review.
 
-**Overall completion: 96.9%.** Verdict: Hire-ready, with the gaps below.
+**Overall completion: 98.5%.** Verdict: Hire-ready, with the gaps below.
 
 ## Hard blockers
 
@@ -35,10 +35,10 @@ None.
 | D Booking rules               | 14     | 8 / 0 / 0                | 14.0     |
 | E Concurrency and idempotency | 12     | 4 / 0 / 0                | 12.0     |
 | F API, pagination, report     | 10     | 6 / 0 / 0                | 10.0     |
-| G Frontend                    | 16     | 12 / 2 / 0               | 14.9     |
+| G Frontend                    | 16     | 14 / 0 / 0               | 16.0     |
 | H Tests                       | 8      | 4 / 0 / 0                | 8.0      |
-| I Code quality                | 4      | 2 / 2 / 0                | 3.0      |
-| **Total**                     | 100    |                          | **96.9** |
+| I Code quality                | 4      | 3 / 1 / 0                | 3.5      |
+| **Total**                     | 100    |                          | **98.5** |
 
 ## Items
 
@@ -66,8 +66,8 @@ None.
 | E1 to E4   | DONE    | `bookings-concurrency.e2e-spec.ts:30`, `common/db/row-locks.ts`, `idempotency.service.ts`, `audit.service.ts`                                                                                                                     |
 | F1 to F6   | DONE    | controllers under `apps/api/src`, `cursor.ts`, `all-exceptions.filter.ts`, `reports.service.ts:81`                                                                                                                                |
 | G1 to G4   | DONE    | `apps/web/src/features`                                                                                                                                                                                                           |
-| G5         | PARTIAL | code and types reviewed; infinite scroll, cancel and reschedule were not driven in a browser                                                                                                                                      |
-| G6         | PARTIAL | USER redirect from `/admin/resources` verified in the browser; admin CRUD forms were not driven                                                                                                                                   |
+| G5         | DONE    | driven in the browser: infinite scroll loads 20 per scroll, reschedule shows "Booking moved", cancel marks the booking CANCELLED                                                                                                  |
+| G6         | DONE    | driven in the browser: create with Zod errors, edit, deactivate with cascade cancel, bookings filter synced to the URL, report, USER redirect                                                                                     |
 | G7         | DONE    | `token-store.ts`                                                                                                                                                                                                                  |
 | G8         | DONE    | `http-client.ts`, `http-client.test.ts` (5 parallel 401s, one refresh)                                                                                                                                                            |
 | G9         | DONE    | `useBookingMutations.ts`, rollback test; message "Слот щойно зайняли"                                                                                                                                                             |
@@ -75,21 +75,22 @@ None.
 | G11 to G14 | DONE    | `validation/booking.schema.ts`, `QueryBoundary.tsx`, `ErrorBoundary.tsx`, `api/schema.d.ts`, `useSlotEvents.ts`                                                                                                                   |
 | H1 to H4   | DONE    | see commands above                                                                                                                                                                                                                |
 | I1         | DONE    | one module per domain, thin controllers, global filter                                                                                                                                                                            |
-| I2         | PARTIAL | no `any`, no `console`. Four `as` casts remain, listed below.                                                                                                                                                                     |
-| I3         | PARTIAL | comments that restate code were removed. A few JSDoc blocks that carry a why remain.                                                                                                                                              |
+| I2         | PARTIAL | no `any`, no `console`. Three deliberate `as` casts remain, listed below.                                                                                                                                                         |
+| I3         | DONE    | comments that restate code were removed; the remaining ones explain a why                                                                                                                                                         |
 | I4         | DONE    | CSS variables for colour, space, radius and type size; `:focus-visible`; arrow-key navigation in `SlotGrid.tsx`                                                                                                                   |
 
 ## Top fixes
 
-1. G5, G6: drive reschedule, cancel and the admin forms in the browser and fix anything found. Files: `features/bookings`, `features/admin`.
-2. A5: wrap commit bodies at 72 characters if the owner's unwrapped-paragraph rule is lifted for this repo.
-3. I2: remove the remaining `as` casts (below).
-4. I3: shorten the multi-line JSDoc in `refresh-token.service.ts`, `reports.service.ts` and `auth/session.ts` to a one-line why.
-5. Add an argon2 option only if the reviewer insists on the build prompt over the audit rubric.
+1. A5: wrap commit bodies at 72 characters if the owner's unwrapped-paragraph rule is lifted for this repo.
+2. I2: replace the idempotency casts with a validated JSON column type.
+3. Add an argon2 option only if the reviewer insists on the build prompt over the audit rubric.
 
 ## Code-quality notes
 
 - `apps/api/src/bookings/idempotency.service.ts:29` `responseBody as T`: store a typed column or validate with Zod on read.
 - `apps/api/src/bookings/idempotency.service.ts:34` `JSON.parse(JSON.stringify(body)) as Prisma.InputJsonValue`: make the DTO presenter return a JSON-safe type.
-- `apps/web/src/features/bookings/MyBookingsPage.tsx:23` and `apps/web/src/features/admin/AdminBookingsPage.tsx:33` `undefined as string | undefined`: give `useInfiniteQuery` its generic parameters instead.
 - `apps/web/src/lib/apply-server-errors.ts:12` `as FieldPath<T>`: server field names are free-form, so the cast is deliberate and commented.
+
+## Found while driving the browser
+
+- The report ranked by booked hours, so a 12% resource could outrank 16% ones. Fixed in `fix/report-rank-by-utilization`, with an e2e test.
