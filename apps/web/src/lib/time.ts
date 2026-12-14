@@ -10,14 +10,12 @@ export const formatDateTime = (iso: string, timezone: string): string =>
 export const formatRange = (startIso: string, endIso: string, timezone: string): string =>
   `${formatDateTime(startIso, timezone)} – ${formatTime(endIso, timezone)}`;
 
-/** A hint with the office wall-clock time, or null when it equals the viewer's time. */
 export function officeTimeHint(startIso: string, endIso: string, userTimezone: string, officeTimezone: string): string | null {
   const start = DateTime.fromISO(startIso);
   if (start.setZone(userTimezone).offset === start.setZone(officeTimezone).offset) return null;
   return `Office time: ${formatTime(startIso, officeTimezone)}–${formatTime(endIso, officeTimezone)} (${officeTimezone})`;
 }
 
-/** `datetime-local` input value (wall clock in `timezone`) -> UTC ISO string. */
 export const localInputToIso = (value: string, timezone: string): string =>
   DateTime.fromISO(value, { zone: timezone }).toUTC().toISO() ?? '';
 

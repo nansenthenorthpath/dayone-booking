@@ -40,7 +40,6 @@ export function isWithinWorkingHours(startAt: Date, endAt: Date, hours: WorkingH
   return endsAtNextMidnight && hours.endMinute === MINUTES_PER_DAY;
 }
 
-/** Wall-clock instants of every working-hours slot boundary for a calendar day in the office zone. */
 export function daySlotStarts(date: string, hours: WorkingHours, stepMinutes: number): Date[] {
   const day = DateTime.fromISO(date, { zone: hours.timezone }).startOf('day');
   const slots: Date[] = [];
