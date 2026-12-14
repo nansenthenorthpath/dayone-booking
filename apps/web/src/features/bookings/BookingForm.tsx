@@ -3,12 +3,12 @@ import type { Resource, User } from '@task-manager/api-types';
 import { clockToMinutes } from '@task-manager/shared';
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { toApiError } from '../../api/errors';
-import { FormField } from '../../components/FormField';
-import { useCreateBooking } from '../../hooks/useBookingMutations';
-import { applyServerErrors } from '../../lib/apply-server-errors';
-import { formatRange, officeTimeHint } from '../../lib/time';
-import { type CreateBookingValues, createBookingSchema } from '../../validation/booking.schema';
+import { toApiError } from '../../shared/api/errors';
+import { applyServerErrors } from '../../shared/lib/apply-server-errors';
+import { formatRange, officeTimeHint } from '../../shared/lib/time';
+import { FormField } from '../../shared/ui/FormField';
+import { type CreateBookingValues, createBookingSchema } from './booking.schema';
+import { useCreateBooking } from './useBookingMutations';
 
 interface Props {
   resource: Resource;

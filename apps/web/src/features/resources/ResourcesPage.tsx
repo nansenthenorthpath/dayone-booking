@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { RESOURCE_TYPES } from '@task-manager/shared';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { queryKeys } from '../../api/query-keys';
-import { resourcesApi } from '../../api/resources.api';
-import { QueryBoundary } from '../../components/QueryBoundary';
-import { useDebouncedValue } from '../../hooks/useDebouncedValue';
-import { oneOf } from '../../lib/url-params';
+import { queryKeys } from '../../shared/api/query-keys';
+import { resourcesApi } from '../../shared/api/resources.api';
+import { oneOf } from '../../shared/lib/url-params';
+import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
+import { QueryBoundary } from '../../shared/ui/QueryBoundary';
 
 const SEARCH_DEBOUNCE_MS = 300;
 

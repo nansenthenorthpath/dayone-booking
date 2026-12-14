@@ -2,13 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { authApi } from '../../api/auth.api';
-import { toApiError } from '../../api/errors';
-import { useAuth } from '../../auth/AuthContext';
-import { FormField } from '../../components/FormField';
-import { applyServerErrors } from '../../lib/apply-server-errors';
-import { browserTimezone } from '../../lib/time';
-import { type LoginValues, loginSchema, type RegisterValues, registerSchema } from '../../validation/auth.schema';
+import { authApi } from '../../shared/api/auth.api';
+import { toApiError } from '../../shared/api/errors';
+import { applyServerErrors } from '../../shared/lib/apply-server-errors';
+import { browserTimezone } from '../../shared/lib/time';
+import { FormField } from '../../shared/ui/FormField';
+import { type LoginValues, loginSchema, type RegisterValues, registerSchema } from './auth.schema';
+import { useAuth } from './AuthContext';
 
 type Mode = 'login' | 'register';
 

@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { AuthResponse, User } from '@task-manager/api-types';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { authApi } from '../api/auth.api';
-import { tokenStore } from '../api/token-store';
-import { onAuthFailure, refreshSession } from './session';
+import { authApi } from '../../shared/api/auth.api';
+import { onAuthFailure, refreshSession } from '../../shared/api/session';
+import { tokenStore } from '../../shared/api/token-store';
 
 type AuthState = { status: 'loading' } | { status: 'anonymous' } | { status: 'authenticated'; user: User };
 

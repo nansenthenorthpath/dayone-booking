@@ -1,9 +1,9 @@
 import { type InfiniteData, type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Availability, Booking, BookingPage, CreateBookingBody, Resource, User } from '@task-manager/api-types';
-import { bookingsApi } from '../api/bookings.api';
-import { toApiError } from '../api/errors';
-import { queryKeys } from '../api/query-keys';
-import { useToast } from '../components/Toast';
+import { bookingsApi } from '../../shared/api/bookings.api';
+import { toApiError } from '../../shared/api/errors';
+import { queryKeys } from '../../shared/api/query-keys';
+import { useToast } from '../../shared/ui/Toast';
 
 type MyBookingsCache = InfiniteData<BookingPage, string | undefined>;
 type Snapshot<T> = Array<[QueryKey, T | undefined]>;

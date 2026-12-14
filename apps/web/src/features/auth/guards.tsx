@@ -1,6 +1,6 @@
 import type { Role } from '@task-manager/shared';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { Loading } from '../components/QueryBoundary';
+import { Loading } from '../../shared/ui/QueryBoundary';
 import { useAuth } from './AuthContext';
 
 export function RequireAuth() {

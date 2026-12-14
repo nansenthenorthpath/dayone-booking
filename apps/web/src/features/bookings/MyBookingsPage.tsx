@@ -1,13 +1,13 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Booking } from '@task-manager/api-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { bookingsApi } from '../../api/bookings.api';
-import { queryKeys } from '../../api/query-keys';
-import { useCurrentUser } from '../../auth/AuthContext';
-import { EmptyState, ErrorState, Loading } from '../../components/QueryBoundary';
-import { useCancelBooking } from '../../hooks/useBookingMutations';
-import { formatRange } from '../../lib/time';
+import { bookingsApi } from '../../shared/api/bookings.api';
+import { queryKeys } from '../../shared/api/query-keys';
+import { formatRange } from '../../shared/lib/time';
+import { EmptyState, ErrorState, Loading } from '../../shared/ui/QueryBoundary';
+import { useCurrentUser } from '../auth';
 import { RescheduleForm } from './RescheduleForm';
+import { useCancelBooking } from './useBookingMutations';
 
 const PAGE_SIZE = 20;
 

@@ -3,12 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Resource } from '@task-manager/api-types';
 import { RESOURCE_TYPES } from '@task-manager/shared';
 import { useForm } from 'react-hook-form';
-import { toApiError } from '../../api/errors';
-import { resourcesApi } from '../../api/resources.api';
-import { FormField } from '../../components/FormField';
-import { useToast } from '../../components/Toast';
-import { applyServerErrors } from '../../lib/apply-server-errors';
-import { type ResourceFormOutput, type ResourceFormValues, resourceSchema } from '../../validation/resource.schema';
+import { toApiError } from '../../shared/api/errors';
+import { resourcesApi } from '../../shared/api/resources.api';
+import { applyServerErrors } from '../../shared/lib/apply-server-errors';
+import { FormField } from '../../shared/ui/FormField';
+import { useToast } from '../../shared/ui/Toast';
+import { type ResourceFormOutput, type ResourceFormValues, resourceSchema } from './resource.schema';
 
 interface Props {
   resource?: Resource;

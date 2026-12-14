@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Resource } from '@task-manager/api-types';
 import { useState } from 'react';
-import { toApiError } from '../../api/errors';
-import { queryKeys } from '../../api/query-keys';
-import { resourcesApi } from '../../api/resources.api';
-import { QueryBoundary } from '../../components/QueryBoundary';
-import { useToast } from '../../components/Toast';
+import { toApiError } from '../../shared/api/errors';
+import { queryKeys } from '../../shared/api/query-keys';
+import { resourcesApi } from '../../shared/api/resources.api';
+import { QueryBoundary } from '../../shared/ui/QueryBoundary';
+import { useToast } from '../../shared/ui/Toast';
 import { ResourceForm } from './ResourceForm';
 
 const FILTERS = { includeInactive: true };

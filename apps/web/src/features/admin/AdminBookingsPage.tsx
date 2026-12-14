@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { BOOKING_STATUSES } from '@task-manager/shared';
 import { useSearchParams } from 'react-router-dom';
-import { bookingsApi } from '../../api/bookings.api';
-import { queryKeys } from '../../api/query-keys';
-import { resourcesApi } from '../../api/resources.api';
-import { useCurrentUser } from '../../auth/AuthContext';
-import { EmptyState, ErrorState, Loading } from '../../components/QueryBoundary';
-import { formatRange } from '../../lib/time';
-import { oneOf } from '../../lib/url-params';
+import { bookingsApi } from '../../shared/api/bookings.api';
+import { queryKeys } from '../../shared/api/query-keys';
+import { resourcesApi } from '../../shared/api/resources.api';
+import { formatRange } from '../../shared/lib/time';
+import { oneOf } from '../../shared/lib/url-params';
+import { EmptyState, ErrorState, Loading } from '../../shared/ui/QueryBoundary';
+import { useCurrentUser } from '../auth';
 
 const PAGE_SIZE = 25;
 

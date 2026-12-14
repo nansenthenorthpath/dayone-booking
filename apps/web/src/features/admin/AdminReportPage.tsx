@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
-import { bookingsApi } from '../../api/bookings.api';
-import { queryKeys } from '../../api/query-keys';
-import { QueryBoundary } from '../../components/QueryBoundary';
+import { bookingsApi } from '../../shared/api/bookings.api';
+import { queryKeys } from '../../shared/api/query-keys';
+import { QueryBoundary } from '../../shared/ui/QueryBoundary';
 
 const monthStart = () => DateTime.now().startOf('month').toISODate() ?? '';
 const nextMonthStart = () => DateTime.now().startOf('month').plus({ months: 1 }).toISODate() ?? '';

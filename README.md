@@ -76,7 +76,12 @@ apps/api            NestJS: auth, users, resources, bookings, audit, reports, ev
   prisma/migrations  schema + integrity constraints (hand-written SQL)
   src/seed           seed script (generate_series, set-based SQL)
   test               e2e tests (Testcontainers)
-apps/web            React app: api/ (client, interceptor), auth/, features/, hooks/, validation/ (Zod)
+apps/web/src
+  app/              App shell: router, layout, global styles
+  features/         auth, resources, bookings, admin; other features import them only through index.ts
+  shared/           api/ (HTTP client, single-flight refresh, endpoints, query keys), ui/, lib/
+packages/api-types  types generated from the OpenAPI document
+packages/config     shared tsconfig bases and ESLint flat config
 packages/shared     business constants, error codes, booking-rule validation, office-time helpers
 ```
 
