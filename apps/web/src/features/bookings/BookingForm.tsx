@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { toApiError } from '../../shared/api/errors';
 import { applyServerErrors } from '../../shared/lib/apply-server-errors';
-import { formatRange, officeTimeHint } from '../../shared/lib/time';
-import { FormField } from '../../shared/ui/FormField';
+import { officeTimeHint } from '../../shared/lib/time';
+import { Button } from '../../shared/ui/Button';
+import { Field } from '../../shared/ui/Field';
 import { type CreateBookingValues, createBookingSchema } from './booking.schema';
 import { useCreateBooking } from './useBookingMutations';
 
@@ -67,26 +68,24 @@ export function BookingForm({ resource, user, startAt, endAt, onBooked, onPendin
   const serverMessage = mutation.error ? toApiError(mutation.error) : null;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="card">
-      <h3>Book {resource.name}</h3>
-      <p>{formatRange(startAt, endAt, user.timezone)}</p>
-      {hint && <p className="muted">{hint}</p>}
-      <FormField label="Title" error={errors.title?.message}>
-        <input type="text" {...form.register('title')} />
-      </FormField>
+    <form onSubmit={onSubmit} noValidate className="stack">
+      {hint && <p className="subtle">{hint}</p>}
+      <Field label="What is it for?" error={errors.title?.message}>
+        <input type="text" placeholder="e.g. Sprint planning" {...form.register('title')} />
+      </Field>
       {(errors.startAt || errors.endAt) && (
-        <p role="alert" className="field-error">
+        <p role="alert" className="form-error">
           {errors.startAt?.message ?? errors.endAt?.message}
         </p>
       )}
       {serverMessage && serverMessage.details.length === 0 && (
-        <p role="alert" className="field-error">
+        <p role="alert" className="form-error">
           {serverMessage.message}
         </p>
       )}
-      <button type="submit" disabled={mutation.isPending}>
-        {mutation.isPending ? 'Booking…' : 'Book'}
-      </button>
+      <Button type="submit" variant="primary" disabled={mutation.isPending}>
+        {mutation.isPending ? 'Booking…' : `Book ${resource.name}`}
+      </Button>
     </form>
   );
 }

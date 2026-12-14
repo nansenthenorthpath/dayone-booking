@@ -4,7 +4,12 @@ import { useState } from 'react';
 import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
-import { QueryBoundary } from '../../shared/ui/QueryBoundary';
+import { RESOURCE_TYPE_LABEL } from '../../shared/lib/labels';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
+import { ConfirmDialog } from '../../shared/ui/Dialog';
+import { EmptyState, QueryBoundary } from '../../shared/ui/QueryBoundary';
+import { Table } from '../../shared/ui/Table';
 import { useToast } from '../../shared/ui/Toast';
 import { ResourceForm } from './ResourceForm';
 
@@ -14,21 +19,34 @@ export function AdminResourcesPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [editing, setEditing] = useState<Resource | 'new' | null>(null);
+  const [deactivating, setDeactivating] = useState<Resource | null>(null);
   const query = useQuery({ queryKey: queryKeys.resources(FILTERS), queryFn: () => resourcesApi.list(FILTERS) });
 
-  const toggleActive = useMutation({
-    mutationFn: (resource: Resource) => resourcesApi.update(resource.id, { isActive: !resource.isActive }),
+  const setActive = useMutation({
+    mutationFn: ({ resource, isActive }: { resource: Resource; isActive: boolean }) => resourcesApi.update(resource.id, { isActive }),
     onSuccess: (resource) => {
-      toast.show(resource.isActive ? 'Resource activated' : 'Resource deactivated; its future bookings were cancelled', 'success');
+      toast.show(
+        resource.isActive ? `${resource.name} is bookable again` : `${resource.name} deactivated; its future bookings were cancelled`,
+        'success',
+      );
+      setDeactivating(null);
       void queryClient.invalidateQueries({ queryKey: ['resources'] });
     },
     onError: (error) => toast.show(toApiError(error).message, 'error'),
   });
 
   return (
-    <section>
-      <h1>Manage resources</h1>
-      <button onClick={() => setEditing('new')}>New resource</button>
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Manage resources</h1>
+          <p className="muted">Working hours are set in each resource&apos;s office time zone.</p>
+        </div>
+        <Button variant="primary" onClick={() => setEditing('new')}>
+          New resource
+        </Button>
+      </div>
+
       {editing && (
         <ResourceForm
           key={editing === 'new' ? 'new' : editing.id}
@@ -36,41 +54,78 @@ export function AdminResourcesPage() {
           onDone={() => setEditing(null)}
         />
       )}
-      <QueryBoundary query={query} isEmpty={(items) => items.length === 0} emptyMessage="No resources yet.">
+
+      <QueryBoundary
+        query={query}
+        isEmpty={(items) => items.length === 0}
+        empty={<EmptyState title="No resources yet" message="Create the first room, desk or piece of equipment." />}
+      >
         {(items) => (
-          <table>
+          <Table label="Resources">
             <thead>
               <tr>
                 <th>Name</th>
                 <th>Type</th>
-                <th>Capacity</th>
-                <th>Hours</th>
+                <th className="num">Capacity</th>
+                <th>Office hours</th>
                 <th>Status</th>
-                <th />
+                <th>
+                  <span className="visually-hidden">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {items.map((resource) => (
                 <tr key={resource.id}>
                   <td>{resource.name}</td>
-                  <td>{resource.type}</td>
-                  <td>{resource.capacity}</td>
+                  <td>{RESOURCE_TYPE_LABEL[resource.type]}</td>
+                  <td className="num">{resource.capacity}</td>
                   <td>
-                    {resource.workingHours.start}–{resource.workingHours.end} ({resource.timezone})
+                    <span className="mono">
+                      {resource.workingHours.start}–{resource.workingHours.end}
+                    </span>{' '}
+                    <span className="subtle">{resource.timezone}</span>
                   </td>
-                  <td>{resource.isActive ? 'Active' : 'Inactive'}</td>
+                  <td>{resource.isActive ? <Badge tone="success">Active</Badge> : <Badge tone="danger">Inactive</Badge>}</td>
                   <td>
-                    <button onClick={() => setEditing(resource)}>Edit</button>{' '}
-                    <button disabled={toggleActive.isPending} onClick={() => toggleActive.mutate(resource)}>
-                      {resource.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
+                    <div className="row">
+                      <Button size="sm" variant="secondary" onClick={() => setEditing(resource)}>
+                        Edit
+                      </Button>
+                      {resource.isActive ? (
+                        <Button size="sm" variant="danger-quiet" onClick={() => setDeactivating(resource)}>
+                          Deactivate
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={setActive.isPending}
+                          onClick={() => setActive.mutate({ resource, isActive: true })}
+                        >
+                          Activate
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         )}
       </QueryBoundary>
-    </section>
+
+      <ConfirmDialog
+        open={deactivating !== null}
+        title={`Deactivate ${deactivating?.name ?? ''}?`}
+        confirmLabel="Deactivate and cancel bookings"
+        busy={setActive.isPending}
+        onConfirm={() => deactivating && setActive.mutate({ resource: deactivating, isActive: false })}
+        onCancel={() => setDeactivating(null)}
+      >
+        Nobody will be able to book it, and every upcoming booking for it is cancelled. You can activate it again later, but the cancelled
+        bookings stay cancelled.
+      </ConfirmDialog>
+    </>
   );
 }

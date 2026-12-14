@@ -9,8 +9,10 @@ import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
 import { applyServerErrors } from '../../shared/lib/apply-server-errors';
 import { isoToLocalInput, localInputToIso } from '../../shared/lib/time';
-import { FormField } from '../../shared/ui/FormField';
-import { Loading } from '../../shared/ui/QueryBoundary';
+import { Button } from '../../shared/ui/Button';
+import { Field } from '../../shared/ui/Field';
+import { ErrorState } from '../../shared/ui/QueryBoundary';
+import { Skeleton } from '../../shared/ui/Skeleton';
 import { useToast } from '../../shared/ui/Toast';
 import { rescheduleSchema } from './booking.schema';
 
@@ -27,8 +29,8 @@ interface FormValues {
 
 export function RescheduleForm({ booking, user, onDone }: Props) {
   const resource = useQuery({ queryKey: queryKeys.resource(booking.resourceId), queryFn: () => resourcesApi.get(booking.resourceId) });
-  if (resource.isPending) return <Loading />;
-  if (resource.isError) return <p role="alert">{toApiError(resource.error).message}</p>;
+  if (resource.isPending) return <Skeleton height={80} />;
+  if (resource.isError) return <ErrorState error={resource.error} onRetry={() => void resource.refetch()} />;
   return <Inner booking={booking} user={user} onDone={onDone} hours={resource.data.workingHours} timezone={resource.data.timezone} />;
 }
 
@@ -70,19 +72,23 @@ function Inner({ booking, user, onDone, hours, timezone }: Props & { hours: { st
 
   const { errors } = form.formState;
   return (
-    <form onSubmit={onSubmit} noValidate className="inline-form">
-      <FormField label={`Start (${user.timezone})`} error={errors.start?.message}>
-        <input type="datetime-local" step={900} {...form.register('start', { required: 'Choose a start time' })} />
-      </FormField>
-      <FormField label="End" error={errors.end?.message}>
-        <input type="datetime-local" step={900} {...form.register('end', { required: 'Choose an end time' })} />
-      </FormField>
-      <button type="submit" disabled={mutation.isPending}>
-        {mutation.isPending ? 'Saving…' : 'Save'}
-      </button>
-      <button type="button" onClick={onDone}>
-        Close
-      </button>
+    <form onSubmit={onSubmit} noValidate className="stack" style={{ marginTop: 'var(--space-4)' }}>
+      <div className="form-grid">
+        <Field label={`Start (${user.timezone})`} error={errors.start?.message}>
+          <input type="datetime-local" step={900} {...form.register('start', { required: 'Choose a start time' })} />
+        </Field>
+        <Field label="End" hint="15-minute steps, up to 4 hours" error={errors.end?.message}>
+          <input type="datetime-local" step={900} {...form.register('end', { required: 'Choose an end time' })} />
+        </Field>
+      </div>
+      <div className="form-actions">
+        <Button type="submit" variant="primary" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Saving…' : 'Move booking'}
+        </Button>
+        <Button variant="ghost" onClick={onDone}>
+          Keep current time
+        </Button>
+      </div>
     </form>
   );
 }

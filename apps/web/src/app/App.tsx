@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminBookingsPage, AdminReportPage, AdminResourcesPage } from '../features/admin';
-import { RequireAuth, RequireRole, AuthProvider, LoginPage } from '../features/auth';
+import { RequireAuth, RequireRole, AuthProvider, LoginPage, RegisterPage } from '../features/auth';
 import { MyBookingsPage } from '../features/bookings';
 import { ResourcePage, ResourcesPage } from '../features/resources';
 import { toApiError } from '../shared/api/errors';
@@ -31,6 +31,7 @@ export function App() {
             <AuthProvider>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
                 <Route element={<RequireAuth />}>
                   <Route element={<Layout />}>
                     <Route index element={<ResourcesPage />} />
