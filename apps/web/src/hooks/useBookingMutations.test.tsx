@@ -1,11 +1,11 @@
 import { type InfiniteData, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import type { Availability, Booking, BookingPage, Resource, User } from '@task-manager/api-types';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { type ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { queryKeys } from '../api/query-keys';
-import type { Availability, Booking, BookingPage, Resource, User } from '../api/types';
 import { ToastProvider } from '../components/Toast';
 import { SLOT_TAKEN_MESSAGE, useCancelBooking, useCreateBooking } from './useBookingMutations';
 

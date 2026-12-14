@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Resource } from '@task-manager/api-types';
 import { useState } from 'react';
 import { toApiError } from '../../api/errors';
 import { queryKeys } from '../../api/query-keys';
 import { resourcesApi } from '../../api/resources.api';
-import type { Resource } from '../../api/types';
 import { QueryBoundary } from '../../components/QueryBoundary';
 import { useToast } from '../../components/Toast';
 import { ResourceForm } from './ResourceForm';

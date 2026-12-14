@@ -62,10 +62,11 @@ Highlights: 20 parallel `POST /bookings` from 20 users for one slot → exactly 
 
 ### API types
 
-The frontend types are generated from the Swagger document, never hand-written:
+The frontend types live in `packages/api-types` and are generated from the Swagger document, never hand-written:
 
 ```bash
-pnpm gen:api-types
+pnpm gen:api-types      # build the API, export openapi.json, regenerate packages/api-types
+pnpm check:api-types    # the same, then fail if the committed types are stale (part of pnpm ci)
 ```
 
 ## Structure

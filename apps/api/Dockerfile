@@ -6,10 +6,12 @@ FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/config/package.json packages/config/
+COPY packages/api-types/package.json packages/api-types/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile
 COPY packages/config packages/config
+COPY packages/api-types packages/api-types
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm build:shared && pnpm prisma:generate && pnpm --filter @task-manager/api build

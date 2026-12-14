@@ -1,5 +1,5 @@
+import type { Availability, CreateResourceBody, Resource, ResourceListQuery, UpdateResourceBody } from '@task-manager/api-types';
 import { http } from './http';
-import type { Availability, CreateResourceBody, Resource, ResourceListQuery, UpdateResourceBody } from './types';
 
 export const resourcesApi = {
   list: async (params: ResourceListQuery) => (await http.get<Resource[]>('/resources', { params })).data,

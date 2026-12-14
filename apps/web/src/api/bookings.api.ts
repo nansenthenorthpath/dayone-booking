@@ -1,4 +1,3 @@
-import { http } from './http';
 import type {
   AllBookingsQuery,
   Booking,
@@ -7,7 +6,8 @@ import type {
   MyBookingsQuery,
   UpdateBookingBody,
   UtilizationRow,
-} from './types';
+} from '@task-manager/api-types';
+import { http } from './http';
 
 export const bookingsApi = {
   create: async (body: CreateBookingBody, idempotencyKey: string) =>

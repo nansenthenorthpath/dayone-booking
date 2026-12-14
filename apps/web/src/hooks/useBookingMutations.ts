@@ -1,8 +1,8 @@
 import { type InfiniteData, type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Availability, Booking, BookingPage, CreateBookingBody, Resource, User } from '@task-manager/api-types';
 import { bookingsApi } from '../api/bookings.api';
 import { toApiError } from '../api/errors';
 import { queryKeys } from '../api/query-keys';
-import type { Availability, Booking, BookingPage, CreateBookingBody, Resource, User } from '../api/types';
 import { useToast } from '../components/Toast';
 
 type MyBookingsCache = InfiniteData<BookingPage, string | undefined>;

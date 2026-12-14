@@ -309,6 +309,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@18.3.32)(react@18.3.1)
+      '@task-manager/api-types':
+        specifier: workspace:*
+        version: link:../../packages/api-types
       '@task-manager/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -367,9 +370,6 @@ importers:
       msw:
         specifier: ^2.15.0
         version: 2.15.0(@types/node@26.6.12)(typescript@5.9.3)
-      openapi-typescript:
-        specifier: ^7.13.0
-        version: 7.13.0(typescript@5.9.3)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -379,6 +379,18 @@ importers:
       vitest:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(msw@2.15.0(@types/node@26.6.12)(typescript@5.9.3))(supports-color@10.2.2)(terser@5.51.4)
+
+  packages/api-types:
+    devDependencies:
+      '@task-manager/config':
+        specifier: workspace:*
+        version: link:../config
+      openapi-typescript:
+        specifier: ^7.13.0
+        version: 7.13.0(typescript@5.9.3)
+      prettier:
+        specifier: ^3.10.3
+        version: 3.10.3
 
   packages/config:
     dependencies:

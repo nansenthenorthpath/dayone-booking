@@ -1,6 +1,6 @@
+import type { AuthResponse } from '@task-manager/api-types';
 import axios from 'axios';
 import { tokenStore } from '../api/token-store';
-import type { AuthResponse } from '../api/types';
 
 type Listener = () => void;
 const authFailureListeners = new Set<Listener>();
