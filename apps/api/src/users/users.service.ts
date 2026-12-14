@@ -18,6 +18,10 @@ export class UsersService {
     await this.prisma.user.update({ where: { id }, data: { passwordHash } });
   }
 
+  async updateTimezone(id: string, timezone: string): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: { timezone } });
+  }
+
   create(tx: Tx, data: { email: string; passwordHash: string; timezone: string; role?: Role }): Promise<User> {
     return tx.user.create({ data });
   }
