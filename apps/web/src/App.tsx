@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/Toast';
 import { LoginPage } from './features/auth/LoginPage';
+import { MyBookingsPage } from './features/bookings/MyBookingsPage';
 import { ResourcePage } from './features/resources/ResourcePage';
 import { ResourcesPage } from './features/resources/ResourcesPage';
 
@@ -36,6 +37,7 @@ export function App() {
                   <Route element={<Layout />}>
                     <Route index element={<ResourcesPage />} />
                     <Route path="resources/:id" element={<ResourcePage />} />
+                    <Route path="bookings" element={<MyBookingsPage />} />
                   </Route>
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
