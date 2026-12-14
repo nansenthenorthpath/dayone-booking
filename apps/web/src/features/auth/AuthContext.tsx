@@ -11,6 +11,8 @@ interface AuthContextValue {
   state: AuthState;
   signIn: (session: AuthResponse) => void;
   signOut: () => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -50,7 +52,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [markAnonymous]);
 
-  const value = useMemo(() => ({ state, signIn, signOut }), [state, signIn, signOut]);
+  const signOutEverywhere = useCallback(async () => {
+    try {
+      await authApi.logoutAll();
+    } finally {
+      markAnonymous();
+    }
+  }, [markAnonymous]);
+
+  const updateUser = useCallback((user: User) => setState({ status: 'authenticated', user }), []);
+
+  const value = useMemo(
+    () => ({ state, signIn, signOut, signOutEverywhere, updateUser }),
+    [state, signIn, signOut, signOutEverywhere, updateUser],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

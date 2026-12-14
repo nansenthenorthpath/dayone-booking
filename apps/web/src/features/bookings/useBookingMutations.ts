@@ -3,6 +3,7 @@ import type { Availability, Booking, BookingPage, CreateBookingBody, Resource, U
 import { bookingsApi } from '../../shared/api/bookings.api';
 import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
+import { t } from '../../shared/i18n';
 import { formatRange } from '../../shared/lib/time';
 import { useToast } from '../../shared/ui/Toast';
 
@@ -117,7 +118,7 @@ export function useCancelBooking() {
       if (context) restore(queryClient, context.myBookings);
       toast.show(toApiError(error).message, 'error');
     },
-    onSuccess: () => toast.show('Booking cancelled', 'success'),
+    onSuccess: () => toast.show(t('Booking cancelled'), 'success'),
     onSettled: (_data, _error, booking) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myBookingsAll });
       void queryClient.invalidateQueries({ queryKey: queryKeys.availabilityOf(booking.resourceId) });

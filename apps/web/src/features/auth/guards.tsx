@@ -10,9 +10,9 @@ export function RequireAuth() {
 
   if (state.status === 'loading') {
     return (
-      <div className="page" aria-busy="true" aria-label="Restoring your session">
-        <Skeleton width={220} height={28} />
-        <Skeleton height={120} />
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-4 p-6" aria-busy="true" aria-label="Restoring your session">
+        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-32 w-full" />
       </div>
     );
   }

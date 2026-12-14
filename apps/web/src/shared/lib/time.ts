@@ -1,6 +1,10 @@
 import { DateTime } from 'luxon';
 
-export const browserTimezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const ZONE_ALIASES: Record<string, string> = { 'Europe/Kiev': 'Europe/Kyiv' };
+
+export const zoneName = (timezone: string): string => ZONE_ALIASES[timezone] ?? timezone;
+
+export const browserTimezone = (): string => zoneName(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 export const formatTime = (iso: string, timezone: string): string => DateTime.fromISO(iso, { zone: timezone }).toFormat('HH:mm');
 
@@ -13,7 +17,7 @@ export const formatRange = (startIso: string, endIso: string, timezone: string):
 export function officeTimeHint(startIso: string, endIso: string, userTimezone: string, officeTimezone: string): string | null {
   const start = DateTime.fromISO(startIso);
   if (start.setZone(userTimezone).offset === start.setZone(officeTimezone).offset) return null;
-  return `Office time: ${formatTime(startIso, officeTimezone)}–${formatTime(endIso, officeTimezone)} (${officeTimezone})`;
+  return `Office time: ${formatTime(startIso, officeTimezone)}–${formatTime(endIso, officeTimezone)} (${zoneName(officeTimezone)})`;
 }
 
 export const localInputToIso = (value: string, timezone: string): string =>

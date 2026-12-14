@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Resource } from '@task-manager/api-types';
+import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toApiError } from '../../shared/api/errors';
 import { queryKeys } from '../../shared/api/query-keys';
 import { resourcesApi } from '../../shared/api/resources.api';
 import { RESOURCE_TYPE_LABEL } from '../../shared/lib/labels';
-import { Badge } from '../../shared/ui/Badge';
+import { zoneName } from '../../shared/lib/time';
 import { Button } from '../../shared/ui/Button';
-import { ConfirmDialog } from '../../shared/ui/Dialog';
+import { ResourceTypeIcon } from '../../shared/ui/icons';
+import { ConfirmDialog, Sheet, Switch } from '../../shared/ui/overlay';
 import { EmptyState, QueryBoundary } from '../../shared/ui/QueryBoundary';
 import { Table } from '../../shared/ui/Table';
 import { useToast } from '../../shared/ui/Toast';
@@ -37,23 +39,29 @@ export function AdminResourcesPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1>Manage resources</h1>
-          <p className="muted">Working hours are set in each resource&apos;s office time zone.</p>
+          <h1 className="text-xl font-semibold">Resources</h1>
+          <p className="text-fg-muted">Working hours are set in each resource&apos;s office time zone.</p>
         </div>
         <Button variant="primary" onClick={() => setEditing('new')}>
-          New resource
+          <Plus aria-hidden /> New resource
         </Button>
       </div>
 
-      {editing && (
-        <ResourceForm
-          key={editing === 'new' ? 'new' : editing.id}
-          resource={editing === 'new' ? undefined : editing}
-          onDone={() => setEditing(null)}
-        />
-      )}
+      <Sheet
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        title={editing === 'new' ? 'New resource' : `Edit ${editing?.name ?? ''}`}
+      >
+        {editing && (
+          <ResourceForm
+            key={editing === 'new' ? 'new' : editing.id}
+            resource={editing === 'new' ? undefined : editing}
+            onDone={() => setEditing(null)}
+          />
+        )}
+      </Sheet>
 
       <QueryBoundary
         query={query}
@@ -68,9 +76,9 @@ export function AdminResourcesPage() {
                 <th>Type</th>
                 <th className="num">Capacity</th>
                 <th>Office hours</th>
-                <th>Status</th>
+                <th>Active</th>
                 <th>
-                  <span className="visually-hidden">Actions</span>
+                  <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
@@ -78,35 +86,30 @@ export function AdminResourcesPage() {
               {items.map((resource) => (
                 <tr key={resource.id}>
                   <td>{resource.name}</td>
-                  <td>{RESOURCE_TYPE_LABEL[resource.type]}</td>
+                  <td>
+                    <span className="inline-flex items-center gap-2">
+                      <ResourceTypeIcon type={resource.type} className="text-fg-muted" /> {RESOURCE_TYPE_LABEL[resource.type]}
+                    </span>
+                  </td>
                   <td className="num">{resource.capacity}</td>
                   <td>
-                    <span className="mono">
+                    <span className="font-mono text-xs">
                       {resource.workingHours.start}–{resource.workingHours.end}
                     </span>{' '}
-                    <span className="subtle">{resource.timezone}</span>
+                    <span className="text-xs text-(--fg-subtle)">{zoneName(resource.timezone)}</span>
                   </td>
-                  <td>{resource.isActive ? <Badge tone="success">Active</Badge> : <Badge tone="danger">Inactive</Badge>}</td>
                   <td>
-                    <div className="row">
-                      <Button size="sm" variant="secondary" onClick={() => setEditing(resource)}>
-                        Edit
-                      </Button>
-                      {resource.isActive ? (
-                        <Button size="sm" variant="danger-quiet" onClick={() => setDeactivating(resource)}>
-                          Deactivate
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          disabled={setActive.isPending}
-                          onClick={() => setActive.mutate({ resource, isActive: true })}
-                        >
-                          Activate
-                        </Button>
-                      )}
-                    </div>
+                    <Switch
+                      checked={resource.isActive}
+                      disabled={setActive.isPending}
+                      aria-label={`${resource.name} active`}
+                      onCheckedChange={(checked) => (checked ? setActive.mutate({ resource, isActive: true }) : setDeactivating(resource))}
+                    />
+                  </td>
+                  <td className="text-right">
+                    <Button variant="icon" aria-label={`Edit ${resource.name}`} onClick={() => setEditing(resource)}>
+                      <Pencil aria-hidden />
+                    </Button>
                   </td>
                 </tr>
               ))}

@@ -58,7 +58,7 @@ const myBookings = (): InfiniteData<BookingPage, string | undefined> => ({
 function setup() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
   const availabilityKey = queryKeys.availability(resource.id, '2030-01-10');
-  const myKey = queryKeys.myBookings({ includePast: false });
+  const myKey = queryKeys.myBookings({ tab: 'upcoming' });
   queryClient.setQueryData(availabilityKey, availability());
   queryClient.setQueryData(myKey, myBookings());
   const wrapper = ({ children }: { children: ReactNode }) => (

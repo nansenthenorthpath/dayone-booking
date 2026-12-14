@@ -1,4 +1,4 @@
-# Resource Booking
+# DayOne — resource booking
 
 Booking system for rooms, desks and equipment. NestJS + PostgreSQL backend, React frontend, everything started by one `docker compose up`.
 

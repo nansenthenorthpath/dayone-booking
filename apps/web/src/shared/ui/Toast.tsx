@@ -13,6 +13,12 @@ interface ToastApi {
 }
 
 const ToastContext = createContext<ToastApi>({ show: () => undefined });
+const TOAST_TONE: Record<string, string> = {
+  error: 'border-(--danger-line) border-l-4 border-l-danger',
+  success: 'border-(--success-line) border-l-4 border-l-success',
+  info: 'border-line border-l-4 border-l-accent',
+};
+
 export const TOAST_MS = 5000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -33,13 +39,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toasts">
-        <div role="alert" aria-live="assertive" className="toast-region">
+      <div className="fixed right-4 bottom-4 z-[60] flex max-w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
+        <div role="alert" aria-live="assertive" className="flex flex-col gap-2">
           {errors.map((item) => (
             <Toast key={item.id} item={item} onDismiss={dismiss} />
           ))}
         </div>
-        <div role="status" aria-live="polite" className="toast-region">
+        <div role="status" aria-live="polite" className="flex flex-col gap-2">
           {notices.map((item) => (
             <Toast key={item.id} item={item} onDismiss={dismiss} />
           ))}
@@ -60,14 +66,19 @@ function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: (id: number) =
 
   return (
     <div
-      className={`toast toast-${item.kind}`}
+      className={`anim-in flex items-start gap-3 glass rounded-lg py-2.5 pr-2 pl-3 text-sm ${TOAST_TONE[item.kind]}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
       <span>{item.message}</span>
-      <button type="button" className="toast-dismiss" aria-label="Dismiss notification" onClick={() => onDismiss(item.id)}>
+      <button
+        type="button"
+        className="rounded-sm px-1.5 text-md leading-none text-fg-muted hover:bg-muted"
+        aria-label="Dismiss notification"
+        onClick={() => onDismiss(item.id)}
+      >
         ×
       </button>
     </div>

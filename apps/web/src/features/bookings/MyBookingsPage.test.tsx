@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Booking, User } from '@task-manager/api-types';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -65,14 +65,16 @@ describe('MyBookingsPage', () => {
     const actor = userEvent.setup();
     renderPage();
 
-    await actor.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await actor.click(await screen.findByRole('button', { name: /Actions for/ }));
+    await actor.click(await screen.findByRole('menuitem', { name: /Cancel booking/ }));
     expect(screen.getByRole('heading', { name: 'Cancel this booking?' })).toBeInTheDocument();
-    await actor.click(screen.getByRole('button', { name: 'Keep it' }));
-    expect(screen.queryByRole('heading', { name: 'Cancel this booking?' })).not.toBeInTheDocument();
+    await actor.click(screen.getByRole('button', { name: 'Keep booking' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Cancel this booking?' })).not.toBeInTheDocument());
     expect(cancelled).not.toHaveBeenCalled();
 
-    await actor.click(screen.getByRole('button', { name: 'Cancel' }));
-    await actor.click(screen.getByRole('button', { name: 'Cancel booking' }));
+    await actor.click(screen.getByRole('button', { name: /Actions for/ }));
+    await actor.click(await screen.findByRole('menuitem', { name: /Cancel booking/ }));
+    await actor.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel booking' }));
     await waitFor(() => expect(cancelled).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('Booking cancelled')).toBeInTheDocument();
   });
@@ -85,15 +87,15 @@ describe('MyBookingsPage', () => {
     };
     server.use(http.get('*/bookings/me', () => HttpResponse.json({ items: [soon], nextCursor: null })));
     renderPage();
-    const button = await screen.findByRole('button', { name: 'Cancel' });
-    expect(button).toBeDisabled();
-    expect(screen.getByText(/can no longer be cancelled/)).toBeInTheDocument();
+    const actor = userEvent.setup();
+    await actor.click(await screen.findByRole('button', { name: /Actions for/ }));
+    expect(await screen.findByRole('menuitem', { name: /Cancel booking/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('offers a way out when there is nothing booked', async () => {
     server.use(http.get('*/bookings/me', () => HttpResponse.json({ items: [], nextCursor: null })));
     renderPage();
-    expect(await screen.findByText('Nothing coming up')).toBeInTheDocument();
+    expect(await screen.findByText('No upcoming bookings')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Browse resources' })).toHaveAttribute('href', '/');
   });
 });
