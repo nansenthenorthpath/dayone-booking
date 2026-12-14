@@ -7,6 +7,7 @@ import { toResourceDto } from './resource.presenter';
 import { ResourcesService } from './resources.service';
 
 const STEP_MS = BOOKING_RULES.stepMinutes * 60_000;
+const MAX_BOOKING_MS = BOOKING_RULES.maxDurationMinutes * 60_000;
 
 @Injectable()
 export class AvailabilityService {
@@ -31,7 +32,9 @@ export class AvailabilityService {
             where: {
               resourceId,
               status: 'ACTIVE',
-              startAt: { lt: new Date(last.getTime() + STEP_MS) },
+              // The lower start bound is redundant for correctness (no booking lasts longer than the maximum)
+              // but lets PostgreSQL do a tight range scan on (resource_id, start_at) instead of reading the resource's history.
+              startAt: { gt: new Date(first.getTime() - MAX_BOOKING_MS), lt: new Date(last.getTime() + STEP_MS) },
               endAt: { gt: first },
             },
             select: { startAt: true, endAt: true },
