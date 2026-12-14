@@ -127,7 +127,6 @@ export class BookingsService {
       if (!current) throw AppException.notFound('Booking not found');
 
       this.policy.assertCanCancel(actor, current, this.clock.now());
-      if (current.status !== 'ACTIVE') throw AppException.conflict('BOOKING_NOT_ACTIVE', 'The booking is already cancelled');
 
       const updated = await tx.booking.update({ where: { id }, data: { status: 'CANCELLED' }, include: bookingInclude });
       await this.audit.record(tx, {

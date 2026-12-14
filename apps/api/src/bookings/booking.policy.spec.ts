@@ -7,7 +7,7 @@ describe('BookingPolicy', () => {
   const owner = { id: 'u1', email: 'o@x.io', role: 'USER' as const };
   const stranger = { id: 'u2', email: 's@x.io', role: 'USER' as const };
   const admin = { id: 'a1', email: 'a@x.io', role: 'ADMIN' as const };
-  const booking = (startAt: string) => ({ userId: 'u1', startAt: new Date(startAt) });
+  const booking = (startAt: string, status: 'ACTIVE' | 'CANCELLED' = 'ACTIVE') => ({ userId: 'u1', startAt: new Date(startAt), status });
   const codeOf = (fn: () => void) => {
     try {
       fn();
@@ -27,6 +27,15 @@ describe('BookingPolicy', () => {
 
   it('lets an admin cancel at any time, even after the start', () => {
     expect(codeOf(() => policy.assertCanCancel(admin, booking('2030-01-10T09:00:00Z'), now))).toBeNull();
+  });
+
+  it('reports an already cancelled booking as a conflict before checking the cutoff', () => {
+    expect(codeOf(() => policy.assertCanCancel(owner, booking('2030-01-10T09:00:00Z', 'CANCELLED'), now))).toBe('BOOKING_NOT_ACTIVE');
+    expect(codeOf(() => policy.assertCanCancel(admin, booking('2030-01-10T09:00:00Z', 'CANCELLED'), now))).toBe('BOOKING_NOT_ACTIVE');
+  });
+
+  it('does not reveal the state of a booking to other users', () => {
+    expect(codeOf(() => policy.assertCanCancel(stranger, booking('2030-01-11T10:00:00Z', 'CANCELLED'), now))).toBe('FORBIDDEN');
   });
 
   it('forbids other users', () => {
