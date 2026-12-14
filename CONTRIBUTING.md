@@ -1,4 +1,4 @@
-# Conventions
+# Contributing
 
 - TypeScript strict with `noUncheckedIndexedAccess`; no `any`, no `console.*`, no `as` casts to silence the compiler.
 - Run `pnpm lint`, `pnpm typecheck` and the relevant tests before every commit; `pnpm ci` runs all of them.
