@@ -32,7 +32,7 @@ Test logins (created by the seed):
 | ADMIN | `admin@example.com`                         | `Admin123!`    |
 | USER  | `user01@example.com` … `user20@example.com` | `Password123!` |
 
-The seed creates 1 admin, 20 users, 15 named resources (meeting rooms, desks, equipment; two office time zones) and ~12 000 bookings. Seeded users own up to 2 upcoming bookings each, so the 3-booking limit can be tried out.
+The seed creates 1 admin, 20 users, 15 named resources (meeting rooms, desks, equipment; two office time zones) and ~9 300 bookings with uneven load per resource. Seeded users own up to 2 upcoming bookings each, so the 3-booking limit can be tried out.
 
 > `COOKIE_SECURE=true` (default) works on `http://localhost` in Chrome/Firefox. Safari ignores Secure cookies over http: set `COOKIE_SECURE=false` there.
 
@@ -171,26 +171,26 @@ Error format everywhere: `{ code, message, details? }`. Constraint violations th
 
 Keyset on `(start_at, id)` with a row-value comparison (`(start_at, id) > ($1, $2)`) — never `OFFSET`. The cursor is an opaque base64url string; responses are `{ items, nextCursor }`. The audit log uses `(created_at, id)` descending. `from`/`to` filter on `start_at`.
 
-## EXPLAIN ANALYZE (seeded data, 12 015 bookings)
+## EXPLAIN ANALYZE (seeded data, 9 348 bookings)
 
-My bookings — one keyset page for a user (index-only scan on `(user_id, start_at, id)`, 0.12 ms):
+My bookings — one keyset page for a user (index-only scan on `(user_id, start_at, id)`, 0.14 ms; heap fetches drop to 0 once autovacuum has set the visibility map):
 
 ```
 Limit (actual rows=21 loops=1)
   ->  Index Only Scan using bookings_user_id_start_at_id_idx on bookings b (actual rows=21 loops=1)
         Index Cond: ((user_id = '…') AND (start_at >= (now() - '60 days'::interval)) AND (ROW(start_at, id) > ROW('2026-10-20 10:00:00+00', '0000…')))
-        Heap Fetches: 0
-Execution Time: 0.123 ms
+        Heap Fetches: 21
+Execution Time: 0.142 ms
 ```
 
-Availability for one day (range scan on `(resource_id, start_at, id)`; the app adds a lower `start_at` bound of "day start − 4 h", valid because bookings last at most 4 h. Without it the planner read the resource's whole history: 752 rows → 4 rows, 0.89 ms → 0.16 ms):
+Availability for one day (range scan on `(resource_id, start_at, id)`; the app adds a lower `start_at` bound of "day start − 4 h", valid because bookings last at most 4 h. On the earlier 12 015-booking seed, removing it made the planner read the resource's whole history: 752 rows instead of 4, 0.89 ms instead of 0.16 ms):
 
 ```
-Bitmap Heap Scan on bookings (actual rows=3 loops=1)
+Bitmap Heap Scan on bookings (actual rows=2 loops=1)
   Recheck Cond: ((resource_id = '…') AND (start_at > '2026-12-01 02:00+00') AND (start_at < '2026-12-01 20:00+00'))
   Filter: ((end_at > '2026-12-01 06:00+00') AND (status = 'ACTIVE'))
-  ->  Bitmap Index Scan on bookings_resource_start_at_id_idx (actual rows=4 loops=1)
-Execution Time: 0.157 ms
+  ->  Bitmap Index Scan on bookings_resource_start_at_id_idx (actual rows=2 loops=1)
+Execution Time: 0.043 ms
 ```
 
 Admin filter by status (index `(status, start_at, id)` returns rows already in keyset order):
@@ -200,7 +200,8 @@ Limit (actual rows=26 loops=1)
   ->  Index Scan using bookings_status_start_at_id_idx on bookings b (actual rows=26 loops=1)
         Index Cond: (status = 'CANCELLED')
         Filter: (resource_id = '…')
-Execution Time: 0.345 ms
+        Rows Removed by Filter: 302
+Execution Time: 0.314 ms
 ```
 
 Reproduce: `docker compose exec db psql -U booking -d booking`.
