@@ -80,6 +80,7 @@
   --accent-contrast: var(--neutral-0);
   --danger: var(--danger-600);
   --danger-hover: var(--danger-700);
+  --danger-contrast: var(--neutral-0);
   --danger-soft: var(--danger-50);
   --danger-soft-border: var(--danger-200);
   --success: var(--success-600);
@@ -117,6 +118,7 @@
     --accent-contrast: #032620;
     --danger: var(--danger-400);
     --danger-hover: var(--danger-200);
+    --danger-contrast: #2b0703;
     --danger-soft: color-mix(in srgb, var(--danger-400) 14%, transparent);
     --danger-soft-border: color-mix(in srgb, var(--danger-400) 40%, transparent);
     --success: #6fd394;

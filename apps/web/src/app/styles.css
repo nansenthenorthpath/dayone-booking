@@ -346,7 +346,7 @@ a {
 
 .btn-danger {
   background: var(--danger);
-  color: var(--neutral-0);
+  color: var(--danger-contrast);
 }
 
 .btn-danger:hover:not(:disabled) {
