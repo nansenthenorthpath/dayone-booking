@@ -5,7 +5,7 @@ import { DateTime } from 'luxon';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
-import { PrismaService } from '../../src/prisma/prisma.service';
+import { PrismaService } from '../../src/infrastructure/database/prisma.service';
 
 export interface TestContext {
   app: NestExpressApplication;

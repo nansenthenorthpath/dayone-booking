@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { Clock } from '../common/clock/clock';
 import { decodeCursor, Page, toPage } from '../common/pagination/cursor';
-import { PrismaService, Tx } from '../prisma/prisma.service';
+import { Clock } from '../infrastructure/clock/clock';
+import { PrismaService, Tx } from '../infrastructure/database/prisma.service';
 
 export interface AuditEntry {
   actorId: string | null;

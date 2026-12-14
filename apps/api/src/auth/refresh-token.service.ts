@@ -1,8 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Clock } from '../common/clock/clock';
-import { PrismaService, Tx } from '../prisma/prisma.service';
+import { Clock } from '../infrastructure/clock/clock';
+import { PrismaService, Tx } from '../infrastructure/database/prisma.service';
 
 export type RotationResult =
   { status: 'rotated'; userId: string; token: string } | { status: 'invalid' } | { status: 'expired' } | { status: 'reused' };

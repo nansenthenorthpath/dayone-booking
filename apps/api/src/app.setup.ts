@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import { Request, Response } from 'express';
 import { AppException } from './common/errors/app.exception';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
@@ -50,6 +51,10 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   return SwaggerModule.createDocument(app, options);
 }
 
-export function setupSwagger(app: INestApplication): void {
+export function setupSwagger(app: NestExpressApplication): void {
   SwaggerModule.setup(`${API_PREFIX}/docs`, app, buildOpenApiDocument(app));
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .get('/docs', (_req: Request, res: Response) => res.redirect(`/${API_PREFIX}/docs`));
 }
