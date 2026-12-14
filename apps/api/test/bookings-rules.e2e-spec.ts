@@ -95,7 +95,7 @@ describe('Booking rules (e2e)', () => {
 
     it('the author cannot cancel within 15 minutes of the start, an admin always can', async () => {
       const resource = await createResource(ctx, admin);
-      const soon = new Date(Math.ceil((Date.now() + 5 * 60_000) / 900_000) * 900_000);
+      const soon = new Date(Math.ceil(Date.now() / 900_000) * 900_000);
       const booking = await ctx.prisma.booking.create({
         data: { resourceId: resource.id, userId: user.userId, startAt: soon, endAt: new Date(soon.getTime() + 900_000), title: 'soon' },
       });
