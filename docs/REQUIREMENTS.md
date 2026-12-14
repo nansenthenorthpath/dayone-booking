@@ -23,7 +23,7 @@ Each item points to the code and the test that proves it.
 
 ## Auth
 
-- [x] AUTH-01 Register, login, bcrypt: `auth/auth.service.ts`
+- [x] AUTH-01 Register, login, argon2id (legacy bcrypt hashes upgraded on login): `auth/auth.service.ts`, `auth/password-hasher.ts`
 - [x] AUTH-02 Access JWT 15 min in body, refresh 7 days in httpOnly Secure SameSite=Strict cookie: `auth/refresh-cookie.ts` (`auth.e2e-spec.ts`)
 - [x] AUTH-03 Rotation and family revocation on reuse, hash only: `auth/refresh-token.service.ts` (`auth.e2e-spec.ts`)
 - [x] AUTH-04 `logout`, `logout-all`: `auth/auth.controller.ts` (`auth.e2e-spec.ts`)
@@ -69,49 +69,49 @@ Each item points to the code and the test that proves it.
 
 ### UI design
 
-- [ ] UI-01 Button variants and one primary action per view
-- [ ] UI-02 Confirm before cancelling a booking; "Cancel booking" and "Close" labels
-- [ ] UI-03 Distinct past, taken, free, selected and in-range slot states with a legend
-- [ ] UI-04 Live selection summary, duration limits, disabled invalid end slots
-- [ ] UI-05 Office-day label and viewer date dividers in the slot grid
-- [ ] UI-06 Booking form next to the grid (side panel or bottom sheet)
-- [ ] UI-07 Human labels for resource types and booking statuses
-- [ ] UI-08 Informative, fully clickable resource cards
-- [ ] UI-09 Header with wordmark, admin section, account menu, mobile navigation
-- [ ] UI-10 Responsive tables with tabular numbers and sortable report
-- [ ] UI-11 Type scale, spacing, elevation, colour ramps, dark mode, AA contrast
-- [ ] UI-12 Skeleton loading and actionable empty states
-- [ ] UI-13 Report bars, period presets, rank explanation
-- [ ] UI-14 Believable seed data
+- [x] UI-01 Button variants and one primary action per view
+- [x] UI-02 Confirm before cancelling a booking; "Cancel booking" and "Close" labels
+- [x] UI-03 Distinct past, taken, free, selected and in-range slot states with a legend
+- [x] UI-04 Live selection summary, duration limits, out-of-reach end slots faded and rejected with a message
+- [x] UI-05 Office-day label and viewer date dividers in the slot grid
+- [x] UI-06 Booking form next to the grid (side panel or bottom sheet)
+- [x] UI-07 Human labels for resource types and booking statuses
+- [x] UI-08 Informative, fully clickable resource cards
+- [x] UI-09 Header with wordmark, admin section, account menu, mobile navigation
+- [x] UI-10 Responsive tables with tabular numbers and sortable report
+- [x] UI-11 Type scale, spacing, elevation, colour ramps, dark mode, AA contrast
+- [x] UI-12 Skeleton loading and actionable empty states
+- [x] UI-13 Report bars, period presets, rank explanation
+- [x] UI-14 Believable seed data
 
 ### Structure
 
-- [ ] ST-01 pnpm workspaces
-- [ ] ST-02 `packages/api-types` with a staleness check
-- [ ] ST-03 `packages/config` for tsconfig and ESLint
-- [ ] ST-04 Web layout `features/*` and `shared/{ui,api,lib}` with import boundaries
-- [ ] ST-05 `idempotency` module, `infrastructure/` for database and clock
-- [ ] ST-06 `/docs` redirect and `pnpm db:setup`
+- [x] ST-01 pnpm workspaces
+- [x] ST-02 `packages/api-types` with a staleness check
+- [x] ST-03 `packages/config` for tsconfig and ESLint
+- [x] ST-04 Web layout `features/*` and `shared/{ui,api,lib}` with import boundaries
+- [x] ST-05 `idempotency` module, `infrastructure/` for database and clock
+- [x] ST-06 `/docs` redirect and `pnpm db:setup`
 
 ### Backend
 
-- [ ] BE-01 Booking use cases and repository
-- [ ] BE-02 Transaction runner
-- [ ] BE-03 Idempotency decorator, interceptor and header pipe
-- [ ] BE-04 Typed audit events
-- [ ] BE-05 Role decisions inside policies
-- [ ] BE-06 Cancel checks state before the cutoff
-- [ ] BE-07 Explicit lock targets for reschedule, concurrent move test
-- [ ] BE-08 argon2id with bcrypt rehash on login
-- [ ] BE-09 No casts in idempotency storage
-- [ ] BE-10 SSE delivery scoped per resource, documented single-instance limit
+- [x] BE-01 Booking use cases and repository
+- [x] BE-02 Transaction runner
+- [x] BE-03 Idempotency decorator, interceptor and header pipe
+- [x] BE-04 Typed audit events
+- [x] BE-05 Role decisions inside policies
+- [x] BE-06 Cancel checks state before the cutoff
+- [x] BE-07 Explicit lock targets for reschedule, concurrent move test
+- [x] BE-08 argon2id with bcrypt rehash on login
+- [x] BE-09 No casts in idempotency storage
+- [x] BE-10 SSE delivery scoped per resource, documented single-instance limit
 
 ### Frontend
 
-- [ ] FE-R01 Toast announced once, dismissible, timers cleared
-- [ ] FE-R02 Typed pending flag for optimistic rows
-- [ ] FE-R03 Shared `useNow` hook
-- [ ] FE-R04 Separate login and register routes
-- [ ] FE-R05 ARIA grid keyboard model for slots
-- [ ] FE-R06 Shared UI primitives
-- [ ] FE-R07 Tests for confirmation, keyboard selection, toast, skeletons
+- [x] FE-R01 Toast announced once, dismissible, timers cleared
+- [x] FE-R02 Typed pending flag for optimistic rows
+- [x] FE-R03 Shared `useNow` hook
+- [x] FE-R04 Separate login and register routes
+- [x] FE-R05 ARIA grid keyboard model for slots
+- [x] FE-R06 Shared UI primitives
+- [x] FE-R07 Tests for confirmation, keyboard selection, toast, skeletons
