@@ -5,8 +5,8 @@ import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { type ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { queryKeys } from '../api/query-keys';
-import { ToastProvider } from '../components/Toast';
+import { queryKeys } from '../../shared/api/query-keys';
+import { ToastProvider } from '../../shared/ui/Toast';
 import { SLOT_TAKEN_MESSAGE, useCancelBooking, useCreateBooking } from './useBookingMutations';
 
 const server = setupServer();

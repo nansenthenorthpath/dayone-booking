@@ -12,6 +12,7 @@ export function createConfig({ ignores = [] } = {}) {
     ...tseslint.configs.recommended,
     {
       plugins: { import: importPlugin },
+      settings: { 'import/resolver': { node: { extensions: ['.js', '.mjs', '.ts', '.tsx', '.d.ts'] } } },
       languageOptions: { globals: { ...globals.node } },
       rules: {
         '@typescript-eslint/no-explicit-any': 'error',

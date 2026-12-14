@@ -1,18 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { toApiError } from './api/errors';
-import { AuthProvider } from './auth/AuthContext';
-import { RequireAuth, RequireRole } from './auth/guards';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { Layout } from './components/Layout';
-import { ToastProvider } from './components/Toast';
-import { AdminBookingsPage } from './features/admin/AdminBookingsPage';
-import { AdminReportPage } from './features/admin/AdminReportPage';
-import { AdminResourcesPage } from './features/admin/AdminResourcesPage';
-import { LoginPage } from './features/auth/LoginPage';
-import { MyBookingsPage } from './features/bookings/MyBookingsPage';
-import { ResourcePage } from './features/resources/ResourcePage';
-import { ResourcesPage } from './features/resources/ResourcesPage';
+import { AdminBookingsPage, AdminReportPage, AdminResourcesPage } from '../features/admin';
+import { RequireAuth, RequireRole, AuthProvider, LoginPage } from '../features/auth';
+import { MyBookingsPage } from '../features/bookings';
+import { ResourcePage, ResourcesPage } from '../features/resources';
+import { toApiError } from '../shared/api/errors';
+import { ErrorBoundary } from '../shared/ui/ErrorBoundary';
+import { ToastProvider } from '../shared/ui/Toast';
+import { Layout } from './Layout';
 
 const queryClient = new QueryClient({
   defaultOptions: {

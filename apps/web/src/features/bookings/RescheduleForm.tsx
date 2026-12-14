@@ -3,16 +3,16 @@ import type { Booking, User } from '@task-manager/api-types';
 import { clockToMinutes } from '@task-manager/shared';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { bookingsApi } from '../../api/bookings.api';
-import { toApiError } from '../../api/errors';
-import { queryKeys } from '../../api/query-keys';
-import { resourcesApi } from '../../api/resources.api';
-import { FormField } from '../../components/FormField';
-import { Loading } from '../../components/QueryBoundary';
-import { useToast } from '../../components/Toast';
-import { applyServerErrors } from '../../lib/apply-server-errors';
-import { isoToLocalInput, localInputToIso } from '../../lib/time';
-import { rescheduleSchema } from '../../validation/booking.schema';
+import { bookingsApi } from '../../shared/api/bookings.api';
+import { toApiError } from '../../shared/api/errors';
+import { queryKeys } from '../../shared/api/query-keys';
+import { resourcesApi } from '../../shared/api/resources.api';
+import { applyServerErrors } from '../../shared/lib/apply-server-errors';
+import { isoToLocalInput, localInputToIso } from '../../shared/lib/time';
+import { FormField } from '../../shared/ui/FormField';
+import { Loading } from '../../shared/ui/QueryBoundary';
+import { useToast } from '../../shared/ui/Toast';
+import { rescheduleSchema } from './booking.schema';
 
 interface Props {
   booking: Booking;

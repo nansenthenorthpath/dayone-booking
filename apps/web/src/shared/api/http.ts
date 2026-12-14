@@ -1,5 +1,5 @@
-import { notifyAuthFailure, refreshSession } from '../auth/session';
 import { createHttpClient } from './http-client';
+import { notifyAuthFailure, refreshSession } from './session';
 import { tokenStore } from './token-store';
 
 export const http = createHttpClient({

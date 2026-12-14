@@ -2,16 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import type { Resource } from '@task-manager/api-types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { queryKeys } from '../../api/query-keys';
-import { resourcesApi } from '../../api/resources.api';
-import { useCurrentUser } from '../../auth/AuthContext';
-import { QueryBoundary } from '../../components/QueryBoundary';
-import { useToast } from '../../components/Toast';
-import { useSlotEvents } from '../../hooks/useSlotEvents';
-import { todayIn } from '../../lib/time';
-import { MAX_SLOTS_PER_BOOKING } from '../../validation/booking.schema';
-import { BookingForm } from './BookingForm';
+import { queryKeys } from '../../shared/api/query-keys';
+import { resourcesApi } from '../../shared/api/resources.api';
+import { todayIn } from '../../shared/lib/time';
+import { QueryBoundary } from '../../shared/ui/QueryBoundary';
+import { useToast } from '../../shared/ui/Toast';
+import { useCurrentUser } from '../auth';
+import { MAX_SLOTS_PER_BOOKING, BookingForm } from '../bookings';
 import { SlotGrid, type SlotRange } from './SlotGrid';
+import { useSlotEvents } from './useSlotEvents';
 
 export function ResourcePage() {
   const { id = '' } = useParams();

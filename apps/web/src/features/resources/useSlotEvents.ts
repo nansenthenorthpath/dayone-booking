@@ -1,9 +1,9 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { queryKeys } from '../api/query-keys';
-import { tokenStore } from '../api/token-store';
-import { refreshSession } from '../auth/session';
+import { queryKeys } from '../../shared/api/query-keys';
+import { refreshSession } from '../../shared/api/session';
+import { tokenStore } from '../../shared/api/token-store';
 
 class FatalStreamError extends Error {}
 
