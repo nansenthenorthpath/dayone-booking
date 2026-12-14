@@ -30,7 +30,7 @@
     "@hookform/resolvers": "^7.0.16",
     "@microsoft/fetch-event-source": "^2.0.1",
     "@tanstack/react-query": "^5.108.7",
-    "@task-manager/shared": "^1.0.0",
+    "@task-manager/shared": "workspace:*",
     "axios": "^1.22.0",
     "luxon": "^3.7.2",
     "react": "^18.3.1",

@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  '@nestjs/core': false
+  '@prisma/client': true
+  '@prisma/engines': true
+  cpu-features: false
+  esbuild: true
+  msw: false
+  prisma: true
+  protobufjs: false
+  ssh2: false
+
+minimumReleaseAgeExclude:
+  - prettier@3.10.3
