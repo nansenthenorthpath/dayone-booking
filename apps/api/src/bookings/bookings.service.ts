@@ -37,7 +37,7 @@ export class BookingsService {
       title: dto.title,
     });
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       await lockUser(tx, actor.id);
 
       if (idempotencyKey) {
@@ -67,8 +67,8 @@ export class BookingsService {
       return { body, replayed: false };
     });
 
-    if (!result.replayed) this.events.publish(dto.resourceId);
-    return result;
+    if (!outcome.replayed) this.events.publish(dto.resourceId);
+    return outcome;
   }
 
   async reschedule(actor: AuthUser, id: string, dto: UpdateBookingDto): Promise<BookingDto> {

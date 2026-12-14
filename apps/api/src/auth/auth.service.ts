@@ -57,8 +57,8 @@ export class AuthService {
   async refresh(refreshToken: string | undefined): Promise<Session> {
     if (!refreshToken) throw AppException.unauthorized('REFRESH_TOKEN_INVALID', 'Missing refresh token');
 
-    const result = await this.refreshTokens.rotate(refreshToken);
-    switch (result.status) {
+    const rotation = await this.refreshTokens.rotate(refreshToken);
+    switch (rotation.status) {
       case 'reused':
         throw AppException.unauthorized('REFRESH_TOKEN_REUSED', 'Refresh token reuse detected; all sessions were revoked');
       case 'invalid':
@@ -66,9 +66,9 @@ export class AuthService {
         throw AppException.unauthorized('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
     }
 
-    const user = await this.users.findById(result.userId);
+    const user = await this.users.findById(rotation.userId);
     if (!user) throw AppException.unauthorized('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or expired');
-    return this.buildSession(user, result.token);
+    return this.buildSession(user, rotation.token);
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
