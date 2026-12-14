@@ -8,6 +8,7 @@ import { Clock } from '../infrastructure/clock/clock';
 import { PrismaService } from '../infrastructure/database/prisma.service';
 import { lockResourceForUpdate } from '../infrastructure/database/row-locks';
 import { CreateResourceDto, ListResourcesQueryDto, UpdateResourceDto } from './dto/resource.dto';
+import { ResourcePolicy } from './resource.policy';
 import { parseWorkingHours } from './working-hours';
 
 @Injectable()
@@ -17,13 +18,14 @@ export class ResourcesService {
     private readonly audit: AuditService,
     private readonly events: SlotEventsService,
     private readonly clock: Clock,
+    private readonly policy: ResourcePolicy,
   ) {}
 
   list(actor: AuthUser, query: ListResourcesQueryDto): Promise<Resource[]> {
     const where: Prisma.ResourceWhereInput = {
       ...(query.type && { type: query.type }),
       ...(query.search && { name: { contains: query.search, mode: 'insensitive' } }),
-      ...(!(actor.role === 'ADMIN' && query.includeInactive) && { isActive: true }),
+      ...(!this.policy.canSeeInactive(actor, query.includeInactive) && { isActive: true }),
     };
     return this.prisma.resource.findMany({ where, orderBy: [{ type: 'asc' }, { name: 'asc' }] });
   }

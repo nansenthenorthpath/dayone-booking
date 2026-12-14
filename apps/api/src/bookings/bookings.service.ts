@@ -134,7 +134,7 @@ export class BookingsService {
         action: 'BOOKING_CANCELLED',
         entity: 'Booking',
         entityId: id,
-        payload: { reason: actor.role === 'ADMIN' && current.userId !== actor.id ? 'ADMIN' : 'OWNER' },
+        payload: { reason: this.policy.cancelReason(actor, current) },
       });
       return updated;
     });
