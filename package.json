@@ -1,0 +1,32 @@
+{
+  "name": "task-manager",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @task-manager/shared",
+    "prisma:generate": "npm run prisma:generate -w @task-manager/api",
+    "dev:api": "npm run start:dev -w @task-manager/api",
+    "dev:web": "npm run dev -w @task-manager/web",
+    "gen:api-types": "npm run export:openapi -w @task-manager/api && npm run gen:types -w @task-manager/web",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run build:shared && npm run prisma:generate && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web && tsc --noEmit -p packages/shared",
+    "pretest": "npm run build:shared && npm run prisma:generate",
+    "test": "npm run test -ws --if-present",
+    "ci": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e -w @task-manager/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
