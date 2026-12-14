@@ -12,7 +12,7 @@ export interface BookingWindow {
   endAt: Date;
 }
 
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export function checkBookingWindow(window: BookingWindow, now: Date, hours: WorkingHours): RuleViolation | null {

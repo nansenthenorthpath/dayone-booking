@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { BOOKING_RULES, daySlotStarts } from '@task-manager/shared';
+import { BOOKING_RULES, MINUTE_MS, daySlotStarts } from '@task-manager/shared';
 import { Clock } from '../common/clock/clock';
 import { PrismaService } from '../prisma/prisma.service';
 import { AvailabilityDto } from './dto/resource.dto';
 import { toResourceDto } from './resource.presenter';
 import { ResourcesService } from './resources.service';
 
-const STEP_MS = BOOKING_RULES.stepMinutes * 60_000;
-const MAX_BOOKING_MS = BOOKING_RULES.maxDurationMinutes * 60_000;
+const STEP_MS = BOOKING_RULES.stepMinutes * MINUTE_MS;
+const MAX_BOOKING_MS = BOOKING_RULES.maxDurationMinutes * MINUTE_MS;
 
 @Injectable()
 export class AvailabilityService {

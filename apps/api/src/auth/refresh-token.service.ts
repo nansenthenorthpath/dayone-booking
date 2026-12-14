@@ -43,7 +43,7 @@ export class RefreshTokenService {
    * Presenting an already revoked token revokes the whole family (token theft signal).
    */
   async rotate(token: string): Promise<RotationResult> {
-    const result = await this.prisma.$transaction(async (tx): Promise<RotationResult & { familyId?: string }> => {
+    const rotation = await this.prisma.$transaction(async (tx): Promise<RotationResult & { familyId?: string }> => {
       const existing = await tx.refreshToken.findUnique({ where: { tokenHash: RefreshTokenService.hash(token) } });
       if (!existing) return { status: 'invalid' };
 
@@ -58,10 +58,10 @@ export class RefreshTokenService {
       return { status: 'rotated', userId: existing.userId, token: next };
     });
 
-    if (result.status === 'reused' && result.familyId) {
-      await this.revokeFamily(result.familyId);
+    if (rotation.status === 'reused' && rotation.familyId) {
+      await this.revokeFamily(rotation.familyId);
     }
-    return result;
+    return rotation;
   }
 
   async revokeByToken(token: string): Promise<void> {
