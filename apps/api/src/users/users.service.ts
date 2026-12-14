@@ -14,6 +14,10 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
+  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({ where: { id }, data: { passwordHash } });
+  }
+
   create(tx: Tx, data: { email: string; passwordHash: string; timezone: string; role?: Role }): Promise<User> {
     return tx.user.create({ data });
   }
