@@ -7,7 +7,9 @@ import { ClockModule } from './common/clock/clock';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { validateEnv } from './config/env.validation';
+import { EventsModule } from './events/events.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ResourcesModule } from './resources/resources.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -15,8 +17,10 @@ import { UsersModule } from './users/users.module';
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv, cache: true }),
     PrismaModule,
     ClockModule,
+    EventsModule,
     AuthModule,
     UsersModule,
+    ResourcesModule,
     AuditModule,
   ],
   providers: [
